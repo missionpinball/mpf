@@ -118,6 +118,23 @@ class TestLogicBlocks(MpfFakeGameTestCase):
         self.assertLightColor("led2", "black")
         self.assertLightColor("led3", "white")
 
+    def test_logic_block_timeout_does_not_reloop_when_idle(self):
+        self.start_game()
+        self.mock_event("counter9_timeout")
+        self.mock_event("logicblock_counter9_complete")
+
+        # Enable starts a single 50ms timeout
+        self.post_event("counter9_enable")
+        self.advance_time_and_run(0.5)
+
+        self.assertEqual(1, self._events["counter9_timeout"])  # Unbounded reloop would see 10 calls
+
+        # Timeout continues to reset and work after first completion
+        self.post_event("counter9_count")
+        self.advance_time_and_run(0.5)
+        self.assertEqual(2, self._events["counter9_timeout"])
+        self.assertEqual(0, self._events["logicblock_counter9_complete"])
+
     def test_accrual_random_advance(self):
         self.start_game()
         self.mock_event("accrual1_complete1")
@@ -939,4 +956,3 @@ class TestLogicBlocks(MpfFakeGameTestCase):
         self.post_event("start_mode4")
         self.post_event("reduce_counter6_5")
         self.assertEventCalled("logicblock_counter6_updated")
-        
