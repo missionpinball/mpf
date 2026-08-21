@@ -147,6 +147,10 @@ class TestRGBColor(unittest.TestCase):
         self.assertEqual(color7, black)
         self.assertNotEqual(black, color)
         self.assertNotEqual(black, "010203")
+        self.assertNotEqual(color, None)
+
+        self.assertNotEqual(color, "stop")
+        self.assertNotEqual(RGBColor([0, 0, 0]), "stop")
 
         self.assertEqual("(1, 2, 3)", str(color5))
 
