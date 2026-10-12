@@ -26,6 +26,20 @@ light_stripes:
     debug: True
     light_template:
       type: rgbw
+  stripe4:
+    count: 50
+    name_start: 98
+    number_start: 8
+    name_template: l_example_light_{:03d}
+    number_template: ex-{}
+    tags: custom_stripe_tag
+  stripe5:
+    count: 3
+    name_start: 9
+    name_template: "{name}_led_{number}"
+    start_channel: ex-2-0
+    light_template:
+      type: rgb
 
 light_rings:
   ring1:
