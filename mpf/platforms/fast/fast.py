@@ -913,7 +913,7 @@ class FastHardwarePlatform(ServoPlatform, LightsPlatform, RgbDmdPlatform,
                                  "Segment Display but no connection is "
                                  "available.")
 
-        return FASTSegmentDisplay(int(number), self.serial_connections['seg'])
+        return FASTSegmentDisplay(int(number), self.serial_connections['seg'], display_size)
 
     @classmethod
     def get_coil_config_section(cls):

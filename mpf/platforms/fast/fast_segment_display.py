@@ -2,7 +2,6 @@
 
 from typing import List
 
-from mpf.core.utility_functions import Util
 from mpf.core.rgb_color import RGBColor
 from mpf.devices.segment_display.segment_display_text import ColoredSegmentDisplayText
 
@@ -14,13 +13,14 @@ class FASTSegmentDisplay(SegmentDisplayPlatformInterface):
 
     """FAST segment display."""
 
-    __slots__ = ["serial", "hex_id", "next_color", "next_text", "current_color"]
+    __slots__ = ["serial", "hex_id", "next_color", "next_text", "current_color", "size"]
 
-    def __init__(self, index, communicator):
+    def __init__(self, index, communicator, size):
         """Initialize alpha numeric display."""
         super().__init__(index)
+        self.size = size
         self.serial = communicator
-        self.hex_id = Util.int_to_hex_string(index * 7)
+        self.hex_id = None
         self.next_color = None
         self.next_text = None
         self.current_color = None
@@ -37,7 +37,7 @@ class FASTSegmentDisplay(SegmentDisplayPlatformInterface):
     def _set_color(self, colors: List[RGBColor]) -> None:
         """Set display color."""
         if len(colors) == 1:
-            next_color = (RGBColor(colors[0]).hex + ',') * 7
+            next_color = (RGBColor(colors[0]).hex + ',') * self.size
         else:
             next_color = ','.join([RGBColor(color).hex for color in colors]) + ','
 

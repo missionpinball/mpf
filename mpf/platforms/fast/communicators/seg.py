@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from packaging import version
 
 from mpf.platforms.fast.communicators.base import FastSerialCommunicator
+from mpf.core.utility_functions import Util
 
 MIN_FW = version.parse('0.01')         # Minimum FW for a Segment Display
 
@@ -31,6 +32,11 @@ class FastSegCommunicator(FastSerialCommunicator):
 
         self.platform.fast_segs.sort(key=lambda x: x.number)
 
+        offset = 0
+        for s in self.platform.fast_segs:
+            s.hex_id = Util.int_to_hex_string(offset)
+            offset += s.size
+
         if self.platform.fast_segs:
             self.tasks.append(self.machine.clock.schedule_interval(self._update_segs,
                               1 / self.config['fps']))
@@ -40,7 +46,7 @@ class FastSegCommunicator(FastSerialCommunicator):
         for s in self.platform.fast_segs:
 
             if s.next_text:
-                self.send_and_forget(f'PA:{s.hex_id},{s.next_text.convert_to_str()[0:7]}')
+                self.send_and_forget(f'PA:{s.hex_id},{s.next_text.convert_to_str()[0:s.size]}')
                 s.next_text = None
 
             if s.next_color:
