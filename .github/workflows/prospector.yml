@@ -37,7 +37,7 @@ jobs:
       - name: Install MPF
         run: |
           sudo apt-get install -y libjpeg-dev
-          pip install --upgrade pip setuptools wheel build
+          pip install --only-binary :all: --upgrade pip setuptools wheel build
           pip install "prospector==1.19.1" "pylint==4.0.9" # frozen Sept 2026 to avoid minor bumps adding new rules
           pip install -e .
 

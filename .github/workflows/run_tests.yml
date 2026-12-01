@@ -84,7 +84,7 @@ jobs:
 
       - name: Install MPF
         run: |
-          pip install --upgrade pip setuptools wheel build coveralls
+          pip install --only-binary :all: --upgrade pip setuptools wheel build coveralls
           pip install -e .
 
       - name: Run tests
