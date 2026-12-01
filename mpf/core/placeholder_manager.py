@@ -659,7 +659,13 @@ class BasePlaceholderManager(MpfController):
         }
 
     def _eval_tuple(self, node, variables, subscribe):
-        return tuple([self._eval(x, variables, subscribe) for x in node.elts])
+        values = []
+        subscriptions = []
+        for element in node.elts:
+            value, subscription = self._eval(element, variables, subscribe)
+            values.append(value)
+            subscriptions += subscription
+        return tuple(values), subscriptions
 
     @staticmethod
     def _parse_template(template_str):
@@ -743,19 +749,19 @@ class BasePlaceholderManager(MpfController):
         value, subscription = self._eval(node.value, variables, subscribe)
         if isinstance(node.slice, ast.Constant):
             return value[node.slice.value], subscription
-        if isinstance(node.slice, ast.Index):
-            slice_value, slice_subscript = self._eval(node.slice.value, variables, subscribe)
-            try:
-                return value[slice_value], subscription + slice_subscript
-            except ValueError:
-                raise TemplateEvalError(subscription + slice_subscript)
         if isinstance(node.slice, ast.Slice):
             lower, lower_subscription = self._eval(node.slice.lower, variables, subscribe)
             upper, upper_subscription = self._eval(node.slice.upper, variables, subscribe)
             step, step_subscription = self._eval(node.slice.step, variables, subscribe)
             return value[lower:upper:step], subscription + lower_subscription + upper_subscription + step_subscription
 
-        raise TypeError(type(node.slice))
+        # Any other index is an expression (since Python 3.9, ast no longer
+        # wraps it in an ast.Index).
+        slice_value, slice_subscript = self._eval(node.slice, variables, subscribe)
+        try:
+            return value[slice_value], subscription + slice_subscript
+        except ValueError:
+            raise TemplateEvalError(subscription + slice_subscript)
 
     def _eval_name(self, node, variables, subscribe):
         if node.id in ("true", "false"):

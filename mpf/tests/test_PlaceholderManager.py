@@ -23,6 +23,22 @@ class TestPlaceholderManager(unittest.TestCase):
         with self.assertRaises(ConfigFileError):
             self.assertFalse(False, template.evaluate({"a": True}))
 
+    def test_subscripts(self):
+        mock_machine = MagicMock()
+        p = PlaceholderManager(mock_machine)
+
+        # a constant index, a computed one, and a slice
+        template = p.build_raw_template("'abcdef'[2]", None)
+        self.assertEqual("c", template.evaluate({}))
+        template = p.build_raw_template("'abcdef'[a % 4]", None)
+        self.assertEqual("b", template.evaluate({"a": 5}))
+        template = p.build_raw_template("(10, a, 30)", None)
+        self.assertEqual((10, 20, 30), template.evaluate({"a": 20}))
+        template = p.build_raw_template("(10, 20, 30)[a]", None)
+        self.assertEqual(30, template.evaluate({"a": 2}))
+        template = p.build_raw_template("'abcdef'[a:a + 2]", None)
+        self.assertEqual("bc", template.evaluate({"a": 1}))
+
     def test_conditionals(self):
         mock_machine = MagicMock()
         p = PlaceholderManager(mock_machine)
