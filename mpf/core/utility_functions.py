@@ -254,8 +254,8 @@ class Util:
             elif k in result and isinstance(result[k], dict):
                 result[k] = Util.dict_merge(result[k], v, combine_lists)
             elif k in result and isinstance(result[k], list):
-                if isinstance(v, dict) and v[0] == dict(_overwrite=True):
-                    result[k] = v[1:]
+                if isinstance(v, list) and v and v[0] == dict(_overwrite=True):
+                    result[k] = deepcopy(v[1:]) if deepcopy_both else v[1:]
                 elif isinstance(v, list) and combine_lists:
                     result[k].extend(v)
                 else:
