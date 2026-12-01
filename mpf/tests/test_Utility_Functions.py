@@ -139,6 +139,24 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(result['key4'], 'val4')
         self.assertEqual(result['list1'], [4, 5, 6])
 
+        # dict merging over list should replace without KeyError
+        result = Util.dict_merge({'ev': ['a', 'b']}, {'ev': {'nested': 1}})
+        self.assertEqual(result, {'ev': {'nested': 1}})
+
+        # list starting with _overwrite marker should replace existing list
+        result = Util.dict_merge({'list1': [1, 2]}, {'list1': [{'_overwrite': True}, 3, 4]})
+        self.assertEqual(result, {'list1': [3, 4]})
+
+        # list with only _overwrite marker should replace with empty list
+        result = Util.dict_merge({'list1': [1, 2]}, {'list1': [{'_overwrite': True}]})
+        self.assertEqual(result, {'list1': []})
+
+        # empty list should not raise IndexError
+        result = Util.dict_merge({'list1': [1, 2]}, {'list1': []}, combine_lists=True)
+        self.assertEqual(result, {'list1': [1, 2]})
+        result = Util.dict_merge({'list1': [1, 2]}, {'list1': []}, combine_lists=False)
+        self.assertEqual(result, {'list1': []})
+
     def test_hex_to_string_list(self):
         result = Util.hex_string_to_list('00ff88')
         self.assertEqual(result, [0, 255, 136])
