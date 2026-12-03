@@ -21,7 +21,7 @@ class TestFastExp(TestFastBase):
             # set all lights off on 0091
             'RA@880:000000': '',
             'ER@880:0,0,00,20': 'ER:P',
-            'ER@880:1,0,20,20': 'ER:P',
+            'ER@880:1,3,20,20': 'ER:P',
             'ER@880:2,1,40,10': 'ER:P',
             'ER@880:3,2,50,30': 'ER:P',
 
@@ -34,7 +34,7 @@ class TestFastExp(TestFastBase):
             # set all lights off on secondary 0091
             'RA@890:000000': '',
             'ER@890:0,0,00,20': 'ER:P',
-            'ER@890:1,0,20,20': 'ER:P',
+            'ER@890:1,3,20,20': 'ER:P',
             'ER@890:2,0,40,20': 'ER:P',
             'ER@890:3,0,60,20': 'ER:P',
 
@@ -47,7 +47,7 @@ class TestFastExp(TestFastBase):
             # set all lights off on 0071
             'RA@B40:000000': '',
             'ER@B40:0,0,00,20': 'ER:P',
-            'ER@B40:1,0,20,20': 'ER:P',
+            'ER@B40:1,3,20,20': 'ER:P',
             'ER@B40:2,0,40,20': 'ER:P',
             'ER@B40:3,0,60,20': 'ER:P',
 
