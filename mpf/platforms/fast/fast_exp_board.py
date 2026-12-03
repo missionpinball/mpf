@@ -311,7 +311,7 @@ class FastBreakoutBoard:
         address space as the offset_hex value
         """
         type_number = {
-            'ws2182': 0,
+            'ws2812': 0,
             'sk6812': 1,
             'mixed': 2,
             'apa102': 3,

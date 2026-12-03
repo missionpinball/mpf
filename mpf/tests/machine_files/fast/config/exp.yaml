@@ -20,7 +20,7 @@ fast:
             type: ws2812
           - port: 2
             count: 32
-            type: apa-102
+            type: apa102
           - port: 3
             count: 16
             type: sk6812
@@ -41,7 +41,7 @@ fast:
             type: ws2812
           - port: 2
             count: 32
-            type: apa-102
+            type: apa102
       dave:
         model: FP-EXP-0071
         led_ports:
@@ -50,7 +50,7 @@ fast:
             type: ws2812
           - port: 2
             count: 32
-            type: apa-102
+            type: apa102
       eli:
         model: FP-EXP-0081-1  # test including hw revision number
         led_ports:
