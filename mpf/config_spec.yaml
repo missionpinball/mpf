@@ -606,7 +606,7 @@ fast_breakout:
     model: single|str|
 fast_led_port:
     port: single|int|
-    type: single|enum(ws2812,apa-102,sk6812,mixed)|ws2812
+    type: single|enum(ws2812,apa102,sk6812,mixed)|ws2812
     count: single|int|32
     rgbw_numbers: list|int|None  # only used with the "mixed" type
 fast_aud:
