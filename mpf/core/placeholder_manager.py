@@ -755,8 +755,7 @@ class BasePlaceholderManager(MpfController):
             step, step_subscription = self._eval(node.slice.step, variables, subscribe)
             return value[lower:upper:step], subscription + lower_subscription + upper_subscription + step_subscription
 
-        # Any other index is an expression (since Python 3.9, ast no longer
-        # wraps it in an ast.Index).
+        # Any other index is an expression
         slice_value, slice_subscript = self._eval(node.slice, variables, subscribe)
         try:
             return value[slice_value], subscription + slice_subscript
