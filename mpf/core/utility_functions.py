@@ -237,8 +237,6 @@ class Util:
 
         Returns the merged dictionaries.
         """
-        # log.info("Dict Merge incoming A %s", a)
-        # log.info("Dict Merge incoming B %s", b)
         if not isinstance(b, dict):
             return b
         result = deepcopy(a) if deepcopy_both else a
@@ -246,23 +244,22 @@ class Util:
             if v is None:
                 continue
             if isinstance(v, dict) and '_overwrite' in v:
-                result[k] = v
+                result[k] = deepcopy(v) if deepcopy_both else v
                 del result[k]['_overwrite']
             elif isinstance(v, dict) and '_delete' in v:
                 if k in result:
                     del result[k]
+            elif isinstance(v, list) and v and isinstance(v[0], dict) and '_overwrite' in v[0]:
+                result[k] = deepcopy(v[1:]) if deepcopy_both else v[1:]
             elif k in result and isinstance(result[k], dict):
-                result[k] = Util.dict_merge(result[k], v, combine_lists)
+                result[k] = Util.dict_merge(result[k], v, combine_lists, deepcopy_both)
             elif k in result and isinstance(result[k], list):
-                if isinstance(v, list) and v and v[0] == dict(_overwrite=True):
-                    result[k] = deepcopy(v[1:]) if deepcopy_both else v[1:]
-                elif isinstance(v, list) and combine_lists:
+                if isinstance(v, list) and combine_lists:
                     result[k].extend(v)
                 else:
                     result[k] = deepcopy(v) if deepcopy_both else v
             else:
                 result[k] = deepcopy(v) if deepcopy_both else v
-        # log.info("Dict Merge result: %s", result)
         return result
 
     @staticmethod

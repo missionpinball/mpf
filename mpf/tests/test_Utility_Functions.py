@@ -122,6 +122,7 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(result[9], "nine")
 
     def test_dict_merge(self):
+        # dict + dict (top-level), scalar + scalar, list + list (combine_lists=True)
         dict_a = dict(key1='val1', key2='val2', list1=[1, 2, 3])
         dict_b = dict(key3='val3', key4='val4', list1=[4, 5, 6])
 
@@ -132,6 +133,7 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(result['key4'], 'val4')
         self.assertEqual(result['list1'], [1, 2, 3, 4, 5, 6])
 
+        # dict + dict (top-level), scalar + scalar, list + list (combine_lists=False)
         result = Util.dict_merge(dict_a, dict_b, combine_lists=False)
         self.assertEqual(result['key1'], 'val1')
         self.assertEqual(result['key2'], 'val2')
@@ -139,23 +141,72 @@ class TestUtil(unittest.TestCase):
         self.assertEqual(result['key4'], 'val4')
         self.assertEqual(result['list1'], [4, 5, 6])
 
-        # dict merging over list should replace without KeyError
-        result = Util.dict_merge({'ev': ['a', 'b']}, {'ev': {'nested': 1}})
-        self.assertEqual(result, {'ev': {'nested': 1}})
+        # dict + dict (nested): merges recursively
+        result = Util.dict_merge({'ev': {'a': 1, 'b': 2}}, {'ev': {'b': 3, 'c': 4}})
+        self.assertEqual(result, {'ev': {'a': 1, 'b': 3, 'c': 4}})
 
-        # list starting with _overwrite marker should replace existing list
-        result = Util.dict_merge({'list1': [1, 2]}, {'list1': [{'_overwrite': True}, 3, 4]})
-        self.assertEqual(result, {'list1': [3, 4]})
+        # scalar + None / dict + None / list + None: ignores None values
+        result = Util.dict_merge({'a': 1, 'b': {'x': 1}, 'c': [1, 2]}, {'a': None, 'b': None, 'c': None})
+        self.assertEqual(result, {'a': 1, 'b': {'x': 1}, 'c': [1, 2]})
 
-        # list with only _overwrite marker should replace with empty list
-        result = Util.dict_merge({'list1': [1, 2]}, {'list1': [{'_overwrite': True}]})
-        self.assertEqual(result, {'list1': []})
-
-        # empty list should not raise IndexError
+        # list + empty list: no-ops (combine_lists=True) / replaces (combine_lists=False)
         result = Util.dict_merge({'list1': [1, 2]}, {'list1': []}, combine_lists=True)
         self.assertEqual(result, {'list1': [1, 2]})
         result = Util.dict_merge({'list1': [1, 2]}, {'list1': []}, combine_lists=False)
         self.assertEqual(result, {'list1': []})
+
+        # list + dict: replaces without KeyError
+        result = Util.dict_merge({'ev': ['a', 'b']}, {'ev': {'nested': 1}})
+        self.assertEqual(result, {'ev': {'nested': 1}})
+
+        # dict + list: replaces
+        result = Util.dict_merge({'ev': {'nested': 1}}, {'ev': ['a', 'b']})
+        self.assertEqual(result, {'ev': ['a', 'b']})
+
+        # scalar + dict / dict + scalar: replaces
+        result = Util.dict_merge({'ev': 'old'}, {'ev': {'nested': 1}})
+        self.assertEqual(result, {'ev': {'nested': 1}})
+        result = Util.dict_merge({'ev': {'nested': 1}}, {'ev': 'new'})
+        self.assertEqual(result, {'ev': 'new'})
+
+        # scalar + list / list + scalar: replaces
+        result = Util.dict_merge({'ev': 'old'}, {'ev': ['a', 'b']}, combine_lists=True)
+        self.assertEqual(result, {'ev': ['a', 'b']})
+        result = Util.dict_merge({'ev': ['a', 'b']}, {'ev': 'new'})
+        self.assertEqual(result, {'ev': 'new'})
+
+    def test_dict_merge_directives(self):
+        # dict + dict (_overwrite): replaces dict instead of merging and strips marker
+        result = Util.dict_merge({'ev': {'a': 1, 'b': 2}}, {'ev': {'_overwrite': True, 'c': 3}})
+        self.assertEqual(result, {'ev': {'c': 3}})
+
+        # missing key + dict (_overwrite): strips marker on new key
+        result = Util.dict_merge({}, {'ev': {'_overwrite': True, 'c': 3}})
+        self.assertEqual(result, {'ev': {'c': 3}})
+
+        # dict + dict (_delete): removes key (no-ops if missing)
+        result = Util.dict_merge({'ev': {'a': 1}, 'keep': 2}, {'ev': {'_delete': True}, 'missing': {'_delete': True}})
+        self.assertEqual(result, {'keep': 2})
+
+        # list + list (_overwrite=True, combine_lists=True): replaces existing list
+        result = Util.dict_merge({'list1': [1, 2]}, {'list1': [{'_overwrite': True}, 3, 4]}, combine_lists=True)
+        self.assertEqual(result, {'list1': [3, 4]})
+
+        # list + list (_overwrite=True, combine_lists=False): strips marker and replaces
+        result = Util.dict_merge({'list1': [1, 2]}, {'list1': [{'_overwrite': True}, 3, 4]}, combine_lists=False)
+        self.assertEqual(result, {'list1': [3, 4]})
+
+        # list + list (_overwrite=True only): replaces with empty list
+        result = Util.dict_merge({'list1': [1, 2]}, {'list1': [{'_overwrite': True}]})
+        self.assertEqual(result, {'list1': []})
+
+        # missing key + list (_overwrite=True): strips marker on new key
+        result = Util.dict_merge({}, {'list1': [{'_overwrite': True}, 3, 4]})
+        self.assertEqual(result, {'list1': [3, 4]})
+
+        # list + list (_overwrite key presence, e.g. YAML null): strips marker and replaces
+        result = Util.dict_merge({'list1': [1, 2]}, {'list1': [{'_overwrite': None}, 3, 4]})
+        self.assertEqual(result, {'list1': [3, 4]})
 
     def test_hex_to_string_list(self):
         result = Util.hex_string_to_list('00ff88')
