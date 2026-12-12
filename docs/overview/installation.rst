@@ -22,6 +22,8 @@ Windows we have pre-built wheels, so compiling is not necessary.
 MPF has the following additional dependencies which are specified in the setup.py file and automatically installed when
 MPF is installed.
 
+# Note 2026 - out of date, these numbers are not maintained.
+
 * ``ruamel.yaml`` >=0.15: Used for reading & writing YAML files.
 * ``pyserial`` >= 3.5.0: Used for serial communication with several types of hardware
 * ``pyserial-asyncio`` >= 0.4: Also used for serial communication
@@ -32,7 +34,6 @@ MPF is installed.
 * ``grpcio_tools`` >= 1.34.0
 * ``grpcio`` >= 1.34.0
 * ``protobuf`` >= 3.14.0
-* ``prompt_toolkit`` >= 3.0.8
 * ``typing`` Used for type-checking & type hinting. This is built-in to Python versions above 3.5.
 
 Note that some of these dependencies will install their own dependencies.
