@@ -26,7 +26,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['mpf.tests', 'mpf.wire', 'mpf.platforms.p_roc', 'mpf.platforms.p3_roc', 'mpf.platforms.pinproc'],
+    excludes=['mpf.tests', 'mpf.platforms.p_roc', 'mpf.platforms.p3_roc', 'mpf.platforms.pinproc'],
     noarchive=False,
     optimize=0,
 )
