@@ -75,6 +75,34 @@ class TestMultiballLock(MpfGameTestCase):
         self.assertEventCalledWith("multiball_lock_lock_default_full", balls=2)
 
 
+    @test_config("testBallsToReplaceTemplate.yaml")
+    def test_balls_to_replace_template(self):
+        self.fill_troughs()
+        self.start_game()
+        self.advance_time_and_run(10)
+        self.assertBallsOnPlayfield(1)
+        self.machine.variables.set_machine_var("balls_to_replace", 1)
+        self.post_event("start_balls_to_replace")
+        self.advance_time_and_run()
+
+        lock_device = self.machine.ball_devices["bd_lock_triple"]
+        mb_lock = self.machine.multiball_locks["lock_dynamic_replace"]
+
+        # first ball is within balls_to_replace (1) -> a new ball is ejected
+        self.machine.default_platform.add_ball_to_device(lock_device)
+        self.advance_time_and_run(10)
+        self.assertEqual(1, mb_lock.locked_balls)
+        self.assertEqual(1, lock_device.balls)
+        self.assertEqual(1, self.machine.playfield.balls)
+
+        # the value changes at runtime -> second ball is not replaced
+        self.machine.variables.set_machine_var("balls_to_replace", 0)
+        self.machine.default_platform.add_ball_to_device(lock_device)
+        self.advance_time_and_run(10)
+        self.assertEqual(2, mb_lock.locked_balls)
+        self.assertEqual(2, lock_device.balls)
+        self.assertEqual(0, self.machine.playfield.balls)
+
     def test_multiple_eject(self):
         self.fill_troughs()
         self.start_game()

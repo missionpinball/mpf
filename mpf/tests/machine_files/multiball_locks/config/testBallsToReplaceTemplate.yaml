@@ -1,0 +1,5 @@
+#config_version=6
+config: config.yaml
+
+modes:
+    - balls_to_replace
