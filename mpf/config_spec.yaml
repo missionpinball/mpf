@@ -1063,7 +1063,7 @@ multiball_locks:
     __valid_in__: mode
     __type__: device
     balls_to_lock: single|int|
-    balls_to_replace: single|int|-1
+    balls_to_replace: single|template_int|-1
     ball_lost_action: single|str|None
     blocking_facility: single|str|None
     lock_devices: list|machine(ball_devices)|
