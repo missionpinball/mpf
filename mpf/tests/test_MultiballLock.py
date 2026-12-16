@@ -75,7 +75,7 @@ class TestMultiballLock(MpfGameTestCase):
         self.assertEventCalledWith("multiball_lock_lock_default_full", balls=2)
 
 
-    @test_config("testBallsToReplaceTemplate.yaml")
+    @test_config("test_balls_to_replace_template.yaml")
     def test_balls_to_replace_template(self):
         self.fill_troughs()
         self.start_game()
