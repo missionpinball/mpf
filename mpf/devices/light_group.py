@@ -79,8 +79,6 @@ class LightGroup(SystemWideDevice):
 
     def _create_light_at_index(self, index, x, y, relative_index):
         light = Light(self.machine, self._get_light_name(relative_index))
-        tags = [self.name]
-        tags.extend(self.config['tags'])
         light_config = copy.deepcopy(self.config['light_template'])
         if self.config['start_channel'] or self.config['previous']:
             if relative_index == 0:
@@ -95,6 +93,10 @@ class LightGroup(SystemWideDevice):
         else:
             light_config['number'] = index
         light_config['tags'].append(self.name)
+        light_config['tags'].extend(self.config['tags'])
+        if self.config['tag_template']:
+            tag_num = relative_index + self.config['tag_start']
+            light_config['tags'].append(self._format_template(self.config['tag_template'], tag_num))
         light_config['x'] = x
         light_config['y'] = y
         light_config = light.validate_and_parse_config(light_config, False)
@@ -105,10 +107,13 @@ class LightGroup(SystemWideDevice):
     def _get_light_name(self, relative_index):
         name_num = relative_index + self.config['name_start']
         if self.config['name_template']:
-            if '{name}' in self.config['name_template'] or '{number' in self.config['name_template']:
-                return self.config['name_template'].format(name=self.name, number=name_num)
-            return self.config['name_template'].format(name_num)
+            return self._format_template(self.config['name_template'], name_num)
         return "{}_light_{}".format(self.name, name_num)
+
+    def _format_template(self, template, num):
+        if '{name}' in template or '{number' in template:
+            return template.format(name=self.name, number=num)
+        return template.format(num)
 
     @abc.abstractmethod
     def _create_lights(self):

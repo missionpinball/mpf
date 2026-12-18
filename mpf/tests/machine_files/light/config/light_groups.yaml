@@ -33,11 +33,15 @@ light_stripes:
     name_template: l_example_light_{:03d}
     number_template: ex-{}
     tags: custom_stripe_tag
+    tag_start: 1
+    tag_template: col_{:02d}
   stripe5:
     count: 3
     name_start: 9
     name_template: "{name}_led_{number}"
     start_channel: ex-2-0
+    tag_start: 1
+    tag_template: col_{:02d}
     light_template:
       type: rgb
 
