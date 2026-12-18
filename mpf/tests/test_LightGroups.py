@@ -53,9 +53,19 @@ class TestLightGroups(MpfTestCase):
         self.assertEqual("led-ex-10-r", self.machine.lights["l_example_light_100"].hw_drivers["red"][0].number)
         self.assertEqual("led-ex-12-r", self.machine.lights["l_example_light_102"].hw_drivers["red"][0].number)
 
-        self.assertIn("stripe4", self.machine.lights["l_example_light_098"].tags)
-        self.assertIn("stripe4", self.machine.lights["l_example_light_147"].tags)
+        # Device tag + custom stripe tag apply to all 50 lights
         self.assertEqual(50, len(self.machine.lights.items_tagged("stripe4")))
+        self.assertEqual(50, len(self.machine.lights.items_tagged("custom_stripe_tag")))
+
+        # Check all 3 tag sources together on the first and last light
+        self.assertSetEqual(
+            {"stripe4", "custom_stripe_tag", "col_01"},
+            set(self.machine.lights["l_example_light_098"].tags)
+        )
+        self.assertSetEqual(
+            {"stripe4", "custom_stripe_tag", "col_50"},
+            set(self.machine.lights["l_example_light_147"].tags)
+        )
 
     def test_config_stripe_5(self):
         self.assertEqual("led-ex-2-0", self.machine.lights["stripe5_led_9"].hw_drivers["red"][0].number)
@@ -64,6 +74,20 @@ class TestLightGroups(MpfTestCase):
         self.assertEqual("led-ex-2-0+3", self.machine.lights["stripe5_led_10"].hw_drivers["red"][0].number)
         self.assertEqual("led-ex-2-0+4", self.machine.lights["stripe5_led_10"].hw_drivers["green"][0].number)
         self.assertEqual("led-ex-2-0+6", self.machine.lights["stripe5_led_11"].hw_drivers["red"][0].number)
+
+        # Column tags overlap across stripe4 and stripe5
+        self.assertEqual(
+            ["l_example_light_098", "stripe5_led_9"],
+            [l.name for l in self.machine.lights.items_tagged("col_01")]
+        )
+        self.assertEqual(
+            ["l_example_light_100", "stripe5_led_11"],
+            [l.name for l in self.machine.lights.items_tagged("col_03")]
+        )
+        self.assertEqual(
+            ["l_example_light_101"],
+            [l.name for l in self.machine.lights.items_tagged("col_04")]
+        )
 
     def test_config_rings(self):
         self.assertEqual("led-20-r", self.machine.lights["ring1_light_0"].hw_drivers["red"][0].number)

@@ -827,6 +827,8 @@ light_stripes:
     previous: single|machine(lights)|None
     number_template: single|str|None
     name_template: single|str|None
+    tag_start: single|int|0
+    tag_template: single|str|None
     start_x: single|float|None
     start_y: single|float|None
     direction: single|float|None
@@ -842,6 +844,8 @@ light_rings:
     previous: single|machine(lights)|None
     number_template: single|str|None
     name_template: single|str|None
+    tag_start: single|int|0
+    tag_template: single|str|None
     center_x: single|float|None
     center_y: single|float|None
     start_angle: single|float|0
@@ -857,6 +861,8 @@ neoseg_displays:
     previous: single|machine(lights)|None
     number_template: single|str|None
     name_template: single|str|None
+    tag_start: single|int|0
+    tag_template: single|str|None
     start_x: single|float|None
     start_y: single|float|None
     size: single|enum(2digit,8digit,2digit-rg-swapped,8digit-rg-swapped)|8digit
