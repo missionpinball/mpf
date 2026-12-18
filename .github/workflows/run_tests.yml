@@ -27,39 +27,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - os: windows-latest
-          python-version: '3.10'
-        - os: windows-latest
-          python-version: '3.11'
-        - os: windows-latest
-          python-version: '3.12'
-        - os: windows-latest
-          python-version: '3.13'
-        - os: windows-latest
-          python-version: '3.14'
-
-        - os: ubuntu-latest
-          python-version: '3.10'
-        - os: ubuntu-latest
-          python-version: '3.11'
-        - os: ubuntu-latest
-          python-version: '3.12'
-        - os: ubuntu-latest
-          python-version: '3.13'
-        - os: ubuntu-latest
-          python-version: '3.14'
-
-        - os: macos-latest
-          python-version: '3.10'
-        - os: macos-latest
-          python-version: '3.11'
-        - os: macos-latest
-          python-version: '3.12'
-        - os: macos-latest
-          python-version: '3.13'
-        - os: macos-latest
-          python-version: '3.14'
+        os: [windows-latest, ubuntu-latest]
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
 
     steps:
       - name: Checkout MPF
@@ -75,11 +44,8 @@ jobs:
         run: |
           if [ "${{ runner.os }}" == "Windows" ]; then
             choco install libjpeg-turbo
-          elif [ "${{ runner.os }}" == "Linux" ]; then
-            # do nothing, Linux works without additional install
+          else
             sudo apt-get install -y libjpeg-dev
-          else #must be mac!
-            brew install libjpeg-turbo
           fi
 
       - name: Install MPF
@@ -88,9 +54,7 @@ jobs:
           pip install -e .
 
       - name: Run tests
-      # Oct 15 2023, "coverage" randomly is not recognized as valid on windows
-      # even though you can see it being installed via pip (from coveralls)?!?
-        shell: bash  # Need bash on windows to use the if statement
+        shell: bash
         run: |
           if [ "${{ runner.os }}" == "Windows" ]; then
             python3 -m unittest discover -s mpf/tests
@@ -106,9 +70,46 @@ jobs:
           COVERALLS_FLAG_NAME: ${{ matrix.python-version }}-${{ matrix.os }}
           COVERALLS_PARALLEL: true
 
+  macos-tests:
+    name: Test Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [macos-latest]
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+
+    steps:
+      - name: Checkout MPF
+        uses: actions/checkout@v6
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install jpeg support for pillow
+        run: brew install libjpeg-turbo
+
+      - name: Install MPF
+        run: |
+          pip install --upgrade pip setuptools wheel build coveralls
+          pip install -e .
+
+      - name: Run tests
+        run: python3 -m coverage run -m unittest discover -s mpf/tests
+
+      - name: Upload coverage data to coveralls.io
+        run: coveralls --service=github-actions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COVERALLS_FLAG_NAME: ${{ matrix.python-version }}-${{ matrix.os }}
+          COVERALLS_PARALLEL: true
+
   coveralls:
     name: Indicate completion to coveralls.io
-    needs: tests
+    needs: [tests, macos-tests]
     runs-on: ubuntu-latest
     container: python:3-slim
     steps:
