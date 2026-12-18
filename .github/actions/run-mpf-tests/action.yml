@@ -1,0 +1,41 @@
+name: Run MPF Tests
+description: Install MPF and run unit tests with optional Coveralls upload
+inputs:
+  python-version:
+    required: true
+  os:
+    required: true
+  github-token:
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Python ${{ inputs.python-version }}
+      uses: actions/setup-python@v6
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install MPF
+      shell: bash
+      run: |
+        pip install --upgrade pip setuptools wheel build coveralls
+        pip install -e .
+
+    - name: Run tests
+      shell: bash
+      run: |
+        if [ "${{ runner.os }}" == "Windows" ]; then
+          python3 -m unittest discover -s mpf/tests
+        else
+          python3 -m coverage run -m unittest discover -s mpf/tests
+        fi
+
+    - name: Upload coverage data to coveralls.io
+      if: runner.os != 'Windows'
+      shell: bash
+      run: coveralls --service=github-actions
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        COVERALLS_FLAG_NAME: ${{ inputs.python-version }}-${{ inputs.os }}
+        COVERALLS_PARALLEL: true
