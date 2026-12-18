@@ -47,7 +47,7 @@ class LightStackEntry:
             self.key, self.start_color, self.start_time, self.dest_color, self.dest_time, self.priority)
 
 
-@DeviceMonitor(_color="color", address="address", _do_not_overwrite_setter=True)
+@DeviceMonitor(_color="color", address="address", x="x", y="y", z="z", _do_not_overwrite_setter=True)
 class Light(SystemWideDevice, DevicePositionMixin):
 
     """A light in a pinball machine."""
