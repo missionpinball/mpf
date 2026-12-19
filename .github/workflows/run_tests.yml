@@ -11,6 +11,7 @@ on:
       - 0.81.x
       - 0.82.x
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - dev
       - 0.57.x
@@ -19,6 +20,10 @@ on:
       - 0.80.x
       - 0.81.x
       - 0.82.x
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   tests:
@@ -29,7 +34,6 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest]
         python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
-
     steps:
       - name: Checkout MPF
         uses: actions/checkout@v6
@@ -50,8 +54,31 @@ jobs:
           os: ${{ matrix.os }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
+  macos-matrix-tests:
+    name: Test Python ${{ matrix.python-version }} on macos-latest
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'single-osx') }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+    steps:
+      - name: Checkout MPF
+        uses: actions/checkout@v6
+
+      - name: Install jpeg support for pillow
+        run: brew install libjpeg-turbo
+
+      - name: Run MPF tests
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: ${{ matrix.python-version }}
+          os: macos-latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
   macos-tests:
-    name: Test Python on macos-latest
+    name: macOS Consolidated Suite (single-osx label)
+    if: contains(github.event.pull_request.labels.*.name, 'single-osx')
     runs-on: macos-latest
     steps:
       - name: Checkout MPF
@@ -102,18 +129,19 @@ jobs:
 
   macos-check-stubs:
     name: Test Python ${{ matrix.python-version }} on macos-latest
+    if: contains(github.event.pull_request.labels.*.name, 'single-osx')
     needs: macos-tests
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
-        python-version: ['3.10']  # Github config may only require 3.10
+        python-version: ['3.10']  # Others as needed per protection rules
     steps:
       - run: echo "Verified in macos-tests instead of per-version run"
 
   coveralls:
     name: Indicate completion to coveralls.io
-    needs: [tests, macos-tests]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    needs: [tests, macos-matrix-tests, macos-tests]
     runs-on: ubuntu-latest
     container: python:3-slim
     steps:
