@@ -186,9 +186,7 @@ class YamlMultifileConfigLoader(ConfigLoader):
 
             self.log.info("Machine config file #%s: %s", num + 1, config_file)
 
-        return self.config_processor.load_config_files_with_cache(config_files, "machine",
-                                                                  config_spec=config_spec,
-                                                                  extra_spec_files=self.extra_spec_files)
+        return self.config_processor.load_config_files_with_cache(config_files, "machine", config_spec=config_spec)
 
     def _load_mc_machine_config(self, config_spec):
         if not self.mc_path:
