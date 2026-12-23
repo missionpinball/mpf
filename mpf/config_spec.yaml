@@ -281,11 +281,6 @@ bonus_entries:
     player_score_entry: single|str|None
     skip_if_zero: single|bool|true
     skip_if_negative: single|bool|false
-bus_player:
-    __valid_in__: machine, mode, show
-    __type__: config_player
-    action: single|enum(pause,stop,unpause)|
-    fade: single|secs|0.1sec
 coils:
     __valid_in__: machine
     __type__: device
@@ -431,16 +426,6 @@ displays:
     round_anchor_x: single|str|center
     round_anchor_y: single|str|middle
     enabled: single|bool|true
-display_light_player:
-    __valid_in__: machine, mode, show
-    __type__: config_player
-    action: single|enum(play,stop)|play
-    lights: list|str|None
-    bcp_connection: single|str|local_display
-    min_x: single|int|0
-    max_x: single|int|None
-    min_y: single|int|0
-    max_y: single|int|None
 diverters:
     __valid_in__: machine
     __type__: device
@@ -1587,7 +1572,6 @@ slide_player:
     target: single|str|None
     priority: single|int_or_token|None               # todo should this be 0?
     transition: ignore
-    transition_out: ignore
     expire: single|secs|None
     slide: single|str|None
     tokens: dict|str:str|None
@@ -1621,28 +1605,21 @@ sound_player:
     __valid_in__: machine, mode, show
     __type__: config_player
     block: single|bool|false
-    action: single|enum(play,replace,stop,stop_looping,load,unload)|play
+    action: single|enum(play,replace,stop,loop_stop)|play
     delay: single|secs|None
     bus: single|str|None
     volume: single|gain|None
     ducking: single|subconfig(sound_ducking)|None
-    pan: single|float_or_token|None
     loops: single|int_or_token|None
     priority: single|int_or_token|None
     start_at: single|template_secs|None
     fade_in: single|secs|None
     fade_out: single|secs|None
-    about_to_finish_time: single|secs|-1
     max_queue_time: single|secs|-1
     events_when_played: list|event_posted|None
     events_when_stopped: list|event_posted|None
     events_when_looping: list|event_posted|None
-    events_when_about_to_finish: list|event_posted|None
     key: single|str|None
-sound_pools:
-    __valid_in__: machine, mode                      # todo add to validator
-    __type__: config_dict
-    __allow_others__:
 sound_ducking:
     bus: single|str|
     attack: single|secs|
@@ -1812,9 +1789,6 @@ system11:
     debug: single|bool|false
     console_log: single|enum(none,basic,full)|none
     file_log: single|enum(none,basic,full)|basic
-text_strings:
-    __valid_in__: machine, mode                 # todo add to validator
-    __type__: config_dict
 text_ui:
     __valid_in__: machine
     __type__: config
@@ -1880,19 +1854,6 @@ variable_player:
     block: single|bool|false
     action: single|enum(add,set,add_machine,set_machine)|add
     player: single|int|None
-video_pools:
-    __valid_in__: machine, mode                      # todo add to validator
-    __type__: config_dict
-videos:         # not really used
-    __valid_in__: machine, mode
-    __type__: config_dict
-    load: single|str|preload
-    file: single|str|None
-    priority: single|int|0
-    width: single|num|None
-    height: single|num|None
-    events_when_played: list|event_posted|None
-    events_when_stopped: list|event_posted|None
 virtual_platform_start_active_switches:
     __valid_in__: machine                           # todo add to validator
     __type__: list
@@ -1921,26 +1882,6 @@ widget_player:
     tokens: dict|str:str|None
     x: single|int|0
     y: single|int|0
-window:
-    __valid_in__: machine
-    __type__: config
-    icon: single|str|None
-    title: single|str|Mission Pinball Framework
-    source_display: single|str|window
-    borderless: single|bool_int|false
-    resizable: single|bool_int|true
-    fullscreen: single|str|false
-    show_cursor: single|bool_int|true
-    exit_on_escape: single|bool|true
-    height: single|int|600
-    maxfps: single|int|60
-    width: single|int|800
-    minimum_width: single|int|0
-    minimum_height: single|int|0
-    left: single|int|None
-    top: single|int|None
-    no_window: single|bool|false
-    effects: ignore
 
 zedmd:
     __valid_in__: machine
