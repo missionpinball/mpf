@@ -8,10 +8,64 @@ import sys
 
 import mpf.core
 from mpf.core.config_loader import ProductionConfigLoader
+from mpf.core.utility_functions import Util
 from mpf._version import version
 
 EXAMPLES_FOLDER = 'examples'
 CONFIG_FOLDER = 'config'
+
+
+def add_extension_and_spec_args(parser):
+    """Add --extensions and --config-spec arguments to an ArgumentParser."""
+    parser.add_argument("--extensions",
+                        action="store", dest="extensions",
+                        default=None, metavar='extension_list',
+                        help="Comma-separated list of extensions to load in order "
+                             "(no spaces between)")
+
+    parser.add_argument("--config-spec",
+                        action="store", dest="configspec",
+                        default=None, metavar='config_spec_file',
+                        help="Additional config_spec YAML file(s) to load. Multiple files "
+                             "can be used via a comma-separated list (no spaces between)")
+
+def resolve_extensions_and_specs(machine_path, extensions_arg=None, config_spec_arg=None, config_files=None):
+    """Resolve extension folders and config_spec files into (config_files, extra_spec_files)."""
+    ext_list = (Util.string_to_event_list(extensions_arg)
+                if isinstance(extensions_arg, str) else (extensions_arg or []))
+    spec_list = (Util.string_to_event_list(config_spec_arg)
+                 if isinstance(config_spec_arg, str) else (config_spec_arg or []))
+
+    ext_spec_files = []
+    ext_config_files = []
+
+    for ext in ext_list:
+        if os.path.isabs(ext) or os.sep in ext or (os.altsep and os.altsep in ext):
+            ext_dir = os.path.abspath(os.path.join(machine_path, ext))
+            ext_name = os.path.basename(ext_dir)
+        else:
+            ext_name = ext
+            ext_dir = os.path.join(machine_path, "extensions", ext_name)
+
+        if not os.path.isdir(ext_dir):
+            raise FileNotFoundError(f"Extension '{ext}' not found at {ext_dir}")
+
+        spec_path = os.path.join(ext_dir, f"{ext_name}_spec.yaml")
+        if os.path.isfile(spec_path):
+            ext_spec_files.append(spec_path)
+
+        config_path = os.path.join(ext_dir, f"{ext_name}.yaml")
+        if os.path.isfile(config_path):
+            ext_config_files.append(config_path)
+
+    cli_spec_files = [
+        os.path.join(machine_path, f) if not os.path.isabs(f) else f
+        for f in spec_list
+    ]
+
+    final_config_files = [*ext_config_files, *(config_files or [])]
+    final_spec_files = [*ext_spec_files, *cli_spec_files]
+    return final_config_files, final_spec_files
 
 
 class MpfCommandLineParser:

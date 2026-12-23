@@ -9,7 +9,7 @@ import time
 from mpf.core.config_loader import YamlMultifileConfigLoader
 from mpf.core.utility_functions import Util
 
-from mpf.commands import MpfCommandLineParser
+from mpf.commands import MpfCommandLineParser, add_extension_and_spec_args, resolve_extensions_and_specs
 
 from mpf.core.machine import MachineController
 
@@ -30,6 +30,7 @@ class Command(MpfCommandLineParser):
         self.args = remaining_args
 
         parser = argparse.ArgumentParser(description='Performs hardware operations.')
+        add_extension_and_spec_args(parser)
 
         parser.add_argument("-c",
                             action="store", dest="configfile",
@@ -38,21 +39,13 @@ class Command(MpfCommandLineParser):
                                  "config.yaml. Multiple files can be used via a comma-"
                                  "separated list (no spaces between)")
 
-        parser.add_argument("--config-spec",
-                            action="store", dest="configspec",
-                            default=None, metavar='config_spec_file',
-                            help="Additional config_spec YAML file(s) to load. Multiple files "
-                                 "can be used via a comma-separated list (no spaces between)")
-
         parsed_args = parser.parse_args(remaining_args)
         configfile = Util.string_to_event_list(parsed_args.configfile)
 
-        extra_spec_files = [
-            os.path.join(machine_path, f) if not os.path.isabs(f) else f
-            for f in Util.string_to_event_list(parsed_args.configspec)
-        ] if parsed_args.configspec else []
+        config_files, extra_spec_files = resolve_extensions_and_specs(
+            machine_path, parsed_args.extensions, parsed_args.configspec, configfile)
 
-        config_loader = YamlMultifileConfigLoader(machine_path, configfile, True, False,
+        config_loader = YamlMultifileConfigLoader(machine_path, config_files, True, False,
                                                   extra_spec_files=extra_spec_files)
 
         config = config_loader.load_mpf_config()
@@ -61,7 +54,7 @@ class Command(MpfCommandLineParser):
                                       "no_load_cache": False,
                                       "platform_integration_test": False,
                                       "mpfconfigfile": os.path.join(self.mpf_path, "mpfconfig.yaml"),
-                                      "configfile": configfile,
+                                      "configfile": config_files,
                                       "production": False,
                                       "create_config_cache": False,
                                       "force_platform": False,

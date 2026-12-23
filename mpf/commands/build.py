@@ -2,11 +2,10 @@
 import os
 import pickle
 import argparse
+
+from mpf.commands import MpfCommandLineParser, add_extension_and_spec_args, resolve_extensions_and_specs
 from mpf.core.utility_functions import Util
-
 from mpf.core.config_loader import YamlMultifileConfigLoader, ProductionConfigLoader
-
-from mpf.commands import MpfCommandLineParser
 
 SUBCOMMAND = True
 
@@ -45,11 +44,7 @@ class Command(MpfCommandLineParser):
                             help="Path to set as machine_path on the production bundle. May "
                                  "be different than the machine_path on the current machine.")
 
-        parser.add_argument("--config-spec",
-                            action="store", dest="configspec",
-                            default=None, metavar='config_spec_file',
-                            help="Additional config_spec YAML file(s) to load. Multiple files "
-                                 "can be used via a comma-separated list (no spaces between)")
+        add_extension_and_spec_args(parser)
 
         self.args = parser.parse_args(remaining_args)
         self.args.configfile = Util.string_to_event_list(self.args.configfile)
@@ -59,12 +54,10 @@ class Command(MpfCommandLineParser):
 
     def production_bundle(self):
         """Create a production bundle."""
-        extra_spec_files = [
-            os.path.join(self.machine_path, f) if not os.path.isabs(f) else f
-            for f in Util.string_to_event_list(self.args.configspec)
-        ] if self.args.configspec else []
+        config_files, extra_spec_files = resolve_extensions_and_specs(
+            self.machine_path, self.args.extensions, self.args.configspec, self.args.configfile)
 
-        config_loader = YamlMultifileConfigLoader(self.machine_path, self.args.configfile, False, False,
+        config_loader = YamlMultifileConfigLoader(self.machine_path, config_files, False, False,
                                                   extra_spec_files=extra_spec_files)
 
         mpf_config = config_loader.load_mpf_config()
@@ -82,3 +75,4 @@ class Command(MpfCommandLineParser):
             with open(ProductionConfigLoader.get_mpf_mc_bundle_path(self.machine_path), "wb") as mc_file:
                 pickle.dump(mc_config, mc_file)
         print("Success.")
+
