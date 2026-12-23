@@ -139,7 +139,12 @@ class ModeController(MpfController):
                     rel_path = os.path.relpath(mode_path, self.machine.machine_path)
                     if not rel_path.startswith(".."):
                         module_prefix = ".".join(os.path.normpath(rel_path).split(os.sep))
-                        return Util.string_to_class("{}.code.{}".format(module_prefix, code_path))
+                    else:
+                        # External extension mode: <ext_parent>/<ext_name>/modes/<mode_string>
+                        ext_dir = os.path.dirname(os.path.dirname(os.path.normpath(mode_path)))
+                        ext_name = os.path.basename(ext_dir)
+                        module_prefix = "{}.modes.{}".format(ext_name, mode_string)
+                    return Util.string_to_class("{}.code.{}".format(module_prefix, code_path))
                 raise
 
     def _load_mode(self, mode_string) -> Mode:

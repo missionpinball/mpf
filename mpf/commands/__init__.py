@@ -44,6 +44,9 @@ def resolve_extensions_and_specs(machine_path, extensions_arg=None, config_spec_
         if os.path.isabs(ext) or os.sep in ext or (os.altsep and os.altsep in ext):
             ext_dir = os.path.abspath(os.path.join(machine_path, ext))
             ext_name = os.path.basename(ext_dir)
+            ext_parent = os.path.dirname(ext_dir)
+            if os.path.isdir(ext_dir) and ext_parent not in sys.path:
+                sys.path.insert(0, ext_parent)
         else:
             ext_name = ext
             ext_dir = os.path.join(machine_path, "extensions", ext_name)
