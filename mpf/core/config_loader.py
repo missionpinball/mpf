@@ -303,6 +303,9 @@ class YamlMultifileConfigLoader(ConfigLoader):
         for show_name, show_config in shows.items():
             show_configs[show_name] = show_config
 
+        for ext_dir in self.extension_dirs:
+            show_configs = self._load_shows_in_folder(os.path.join(ext_dir, "shows"), show_configs, config_spec)
+
         show_configs = self._load_shows_in_folder(os.path.join(self.machine_path, "shows"), show_configs, config_spec)
 
         for mode_name, config in mode_config.items():
@@ -322,7 +325,6 @@ class YamlMultifileConfigLoader(ConfigLoader):
                                                       show_configs, config_spec)
 
         return show_configs
-
 
 class ProductionConfigLoader(ConfigLoader):
 

@@ -39,6 +39,10 @@ class TestExtensions(MpfTestCase):
 
         self._assert_base_extension_loaded()
 
+        # Verify extension-level and mode-level shows load
+        self.assertIn('example_root_show', self.machine.shows)
+        self.assertIn('example_mode_show', self.machine.shows)
+
         # Verify extension-bundled mode config & Python class loaded and run
         self.assertIn('example_mode', self.machine.modes)
         self.assertIsInstance(self.machine.modes['example_mode'], ExampleMode)
