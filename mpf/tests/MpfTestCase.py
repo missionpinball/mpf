@@ -35,8 +35,11 @@ class UnitTestConfigLoader(YamlMultifileConfigLoader):
     """Config Loader for Unit Tests."""
 
     # pylint: disable-msg=too-many-arguments
-    def __init__(self, machine_path, configfile, config_defaults, config_patches, spec_patches, extra_spec_files=None):
-        super().__init__(machine_path, configfile, True, True, extra_spec_files=extra_spec_files)
+    def __init__(self, machine_path, configfile, config_defaults, config_patches, spec_patches,
+                 extra_spec_files=None, extension_dirs=None):
+        super().__init__(machine_path, configfile, True, True,
+                         extra_spec_files=extra_spec_files, extension_dirs=extension_dirs)
+
         self.config_defaults = config_defaults
         self.config_patches = config_patches
         self.spec_patches = spec_patches
@@ -556,13 +559,13 @@ class MpfTestCase(unittest.TestCase):
             # no logging by default
             logging.basicConfig(level=99)
 
-        config_files, extra_spec_files = resolve_extensions_and_specs(
+        config_files, extra_spec_files, ext_dirs = resolve_extensions_and_specs(
             machine_path, self.get_extensions(), self.get_config_spec(), [self._get_config_file()])
 
-        # load config
         config_loader = UnitTestConfigLoader(machine_path, config_files,
                                              self.machine_config_defaults, self.machine_config_patches,
-                                             self.machine_spec_patches, extra_spec_files=extra_spec_files)
+                                             self.machine_spec_patches, extra_spec_files=extra_spec_files,
+                                             extension_dirs=ext_dirs)
 
         config = config_loader.load_mpf_config()
 

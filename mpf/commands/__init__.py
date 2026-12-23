@@ -38,6 +38,7 @@ def resolve_extensions_and_specs(machine_path, extensions_arg=None, config_spec_
 
     ext_spec_files = []
     ext_config_files = []
+    ext_dirs = []
 
     for ext in ext_list:
         if os.path.isabs(ext) or os.sep in ext or (os.altsep and os.altsep in ext):
@@ -49,6 +50,8 @@ def resolve_extensions_and_specs(machine_path, extensions_arg=None, config_spec_
 
         if not os.path.isdir(ext_dir):
             raise FileNotFoundError(f"Extension '{ext}' not found at {ext_dir}")
+
+        ext_dirs.append(ext_dir)
 
         spec_path = os.path.join(ext_dir, f"{ext_name}_spec.yaml")
         if os.path.isfile(spec_path):
@@ -65,7 +68,7 @@ def resolve_extensions_and_specs(machine_path, extensions_arg=None, config_spec_
 
     final_config_files = [*ext_config_files, *(config_files or [])]
     final_spec_files = [*ext_spec_files, *cli_spec_files]
-    return final_config_files, final_spec_files
+    return final_config_files, final_spec_files, ext_dirs
 
 
 class MpfCommandLineParser:

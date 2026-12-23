@@ -1,7 +1,23 @@
 #config_version=6
 
-# run from mpf/tests/machine_files/extensions/
-#   mpf game -c config_spec_only.yaml --config-spec extensions/example/example_spec.yaml -bt
+mpf:
+  core_modules:
+    example_controller: extensions.example.example.ExampleController
+  device_modules:
+    example_devices: extensions.example.devices.example_device.ExampleDevice
 
-config:
-  - ../extensions/example/example.yaml
+example:
+  greeting: Custom extension controller active!
+
+example_devices:
+  my_test_device:
+    multiplier: 5
+
+event_player:
+  mode_attract_started: example_hook_working
+
+logging:
+  console:
+    example_controller: basic
+  file:
+    example_controller: full

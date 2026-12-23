@@ -42,11 +42,13 @@ class Command(MpfCommandLineParser):
         parsed_args = parser.parse_args(remaining_args)
         configfile = Util.string_to_event_list(parsed_args.configfile)
 
-        config_files, extra_spec_files = resolve_extensions_and_specs(
+        config_files, extra_spec_files, ext_dirs = resolve_extensions_and_specs(
             machine_path, parsed_args.extensions, parsed_args.configspec, configfile)
 
         config_loader = YamlMultifileConfigLoader(machine_path, config_files, True, False,
-                                                  extra_spec_files=extra_spec_files)
+                                                  extra_spec_files=extra_spec_files,
+                                                  extension_dirs=ext_dirs)
+
 
         config = config_loader.load_mpf_config()
 

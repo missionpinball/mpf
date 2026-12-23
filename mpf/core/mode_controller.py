@@ -1,5 +1,6 @@
 """Contains the ModeController class for MPF."""
 from collections import namedtuple
+import os
 
 from typing import Callable
 from typing import Dict
@@ -123,8 +124,7 @@ class ModeController(MpfController):
     def _load_mode_config_spec(self, mode_string, mode_class):
         self.machine.config_validator.load_mode_config_spec(mode_string, mode_class.get_config_spec())
 
-    @staticmethod
-    def _load_mode_code(mode_string: str, code_path: str) -> Optional[Callable[..., Mode]]:
+    def _load_mode_code(self, mode_string: str, code_path: str, mode_path: Optional[str] = None) -> Optional[Callable[..., Mode]]:
         """Load mode code.
 
         First try the full path and then prefix it with the mode name.
@@ -132,7 +132,15 @@ class ModeController(MpfController):
         try:
             return Util.string_to_class(code_path)
         except ImportError:
-            return Util.string_to_class("modes.{}.code.{}".format(mode_string, code_path))
+            try:
+                return Util.string_to_class("modes.{}.code.{}".format(mode_string, code_path))
+            except ImportError:
+                if mode_path:
+                    rel_path = os.path.relpath(mode_path, self.machine.machine_path)
+                    if not rel_path.startswith(".."):
+                        module_prefix = ".".join(os.path.normpath(rel_path).split(os.sep))
+                        return Util.string_to_class("{}.code.{}".format(module_prefix, code_path))
+                raise
 
     def _load_mode(self, mode_string) -> Mode:
         """Load a mode, reads in its config, and creates the Mode object.
@@ -154,7 +162,7 @@ class ModeController(MpfController):
         # Figure out where the code is for this mode.
         if config['mode']['code']:
             # First check the machine folder
-            mode_class = self._load_mode_code(mode_string, config['mode']['code'])
+            mode_class = self._load_mode_code(mode_string, config['mode']['code'], config['mode']['path'])
 
         else:  # no code specified, so using the default Mode class
             mode_class = Mode

@@ -229,7 +229,7 @@ class Command:
             raw_cmd = " ".join(args) if args else "[None]"
             logger.info("Raw command line: %s", raw_cmd)
 
-        config_files, extra_spec_files = resolve_extensions_and_specs(
+        config_files, extra_spec_files, ext_dirs = resolve_extensions_and_specs(
             machine_path, self.args.extensions, self.args.configspec, self.args.configfile)
         self.args.configfile = config_files
 
@@ -238,7 +238,9 @@ class Command:
                                                       config_files,
                                                       not self.args.no_load_cache,
                                                       self.args.create_config_cache,
-                                                      extra_spec_files=extra_spec_files)
+                                                      extra_spec_files=extra_spec_files,
+                                                      extension_dirs=ext_dirs)
+
         else:
             config_loader = ProductionConfigLoader(machine_path)
 

@@ -54,11 +54,12 @@ class Command(MpfCommandLineParser):
 
     def production_bundle(self):
         """Create a production bundle."""
-        config_files, extra_spec_files = resolve_extensions_and_specs(
+        config_files, extra_spec_files, ext_dirs = resolve_extensions_and_specs(
             self.machine_path, self.args.extensions, self.args.configspec, self.args.configfile)
 
         config_loader = YamlMultifileConfigLoader(self.machine_path, config_files, False, False,
-                                                  extra_spec_files=extra_spec_files)
+                                                  extra_spec_files=extra_spec_files,
+                                                  extension_dirs=ext_dirs)
 
         mpf_config = config_loader.load_mpf_config()
         if self.args.dest_path:
