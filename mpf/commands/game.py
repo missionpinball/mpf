@@ -16,9 +16,9 @@ from mpf.core.crash_reporter import report_crash
 from mpf.core.machine import MachineController
 from mpf.core.utility_functions import Util
 from mpf.core.config_loader import YamlMultifileConfigLoader, ProductionConfigLoader
+from mpf.commands import add_extension_and_spec_args, resolve_extensions_and_specs
 from mpf.commands.logging_formatters import JSONFormatter
 from mpf.exceptions.config_file_error import ConfigFileError
-
 
 CONSOLE_LOG_FORMAT = '%(asctime)s.%(msecs)03d : %(levelname)s [%(name)s] %(message)s'
 CONSOLE_DATE_FORMAT = '%H:%M:%S'
@@ -39,6 +39,7 @@ class Command:
             description='Starts the MPF game engine',
             formatter_class=UppercaseHelpFormatter
         )
+        add_extension_and_spec_args(parser)
 
         parser.add_argument(
             "--color",
@@ -87,16 +88,6 @@ class Command:
             metavar='config_file',
             help="The name of a config file to load. Default is config.yaml."
                  "Multiple files can be used via a comma-separated list (no spaces between)"
-        )
-
-        parser.add_argument(
-            "--config-spec",
-            action="store",
-            dest="configspec",
-            default=None,
-            metavar='config_spec_file',
-            help="Additional config_spec YAML file(s) to load. Multiple files "
-                 "can be used via a comma-separated list (no spaces between)"
         )
 
         parser.add_argument(
@@ -294,14 +285,13 @@ class Command:
             raw_cmd = " ".join(args) if args else "[None]"
             logger.info("Raw command line: %s", raw_cmd)
 
-        extra_spec_files = [
-            os.path.join(machine_path, f) if not os.path.isabs(f) else f
-            for f in Util.string_to_event_list(self.args.configspec)
-        ] if self.args.configspec else []
+        config_files, extra_spec_files = resolve_extensions_and_specs(
+            machine_path, self.args.extensions, self.args.configspec, self.args.configfile)
+        self.args.configfile = config_files
 
         if not self.args.production:
             config_loader = YamlMultifileConfigLoader(machine_path,
-                                                      self.args.configfile,
+                                                      config_files,
                                                       not self.args.no_load_cache,
                                                       self.args.create_config_cache,
                                                       extra_spec_files=extra_spec_files)
