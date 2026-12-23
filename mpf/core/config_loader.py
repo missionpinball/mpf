@@ -136,13 +136,15 @@ class YamlMultifileConfigLoader(ConfigLoader):
 
     """Loads MPF configs from machine folder with config and modes."""
 
-    __slots__ = ["configfile", "extra_spec_files", "machine_path", "config_processor", "log", "mpf_path", "mc_path"]
+    __slots__ = ["configfile", "extra_spec_files", "extension_dirs", "machine_path",
+                 "config_processor", "log", "mpf_path", "mc_path"]
 
     # pylint: disable-msg=too-many-arguments
-    def __init__(self, machine_path, configfile, load_cache, store_cache, extra_spec_files=None):
+    def __init__(self, machine_path, configfile, load_cache, store_cache, extra_spec_files=None, extension_dirs=None):
         """Initialize yaml multifile config loader."""
         self.configfile = configfile
         self.extra_spec_files = extra_spec_files or []
+        self.extension_dirs = extension_dirs or []
         self.machine_path = machine_path
         self.config_processor = ConfigProcessor(load_cache, store_cache)
         self.log = logging.getLogger("YamlMultifileConfigLoader")
@@ -213,9 +215,17 @@ class YamlMultifileConfigLoader(ConfigLoader):
             mpf_config_path = os.path.join(self.mpf_path, "modes", mode, 'config', mode + '.yaml')
             machine_config_path = os.path.join(self.machine_path, "modes", mode, 'config', mode + '.yaml')
             mode_config_files = []
+
             if os.path.isfile(mpf_config_path):
                 self.log.debug("Loading mode %s from %s", mode, mpf_config_path)
                 mode_config_files.append(mpf_config_path)
+
+            for ext_dir in self.extension_dirs:
+                ext_config_path = os.path.join(ext_dir, "modes", mode, 'config', mode + '.yaml')
+                if os.path.isfile(ext_config_path):
+                    self.log.debug("Loading mode %s from %s", mode, ext_config_path)
+                    mode_config_files.append(ext_config_path)
+
             if os.path.isfile(machine_config_path):
                 self.log.debug("Loading mode %s from %s", mode, mpf_config_path)
                 mode_config_files.append(machine_config_path)
@@ -245,6 +255,12 @@ class YamlMultifileConfigLoader(ConfigLoader):
         if os.path.exists(mpf_mode_path):
             asset_paths.append(mpf_mode_path)
             mode_path = mpf_mode_path
+
+        for ext_dir in self.extension_dirs:
+            ext_mode_path = os.path.join(ext_dir, "modes", mode_string)
+            if os.path.exists(ext_mode_path):
+                asset_paths.append(ext_mode_path)
+                mode_path = ext_mode_path
 
         machine_mode_path = os.path.join(self.machine_path, "modes", mode_string)
         if os.path.exists(machine_mode_path):
@@ -297,6 +313,11 @@ class YamlMultifileConfigLoader(ConfigLoader):
 
             show_configs = self._load_shows_in_folder(os.path.join(self.mpf_path, "modes", mode_name, 'shows'),
                                                       show_configs, config_spec)
+
+            for ext_dir in self.extension_dirs:
+                show_configs = self._load_shows_in_folder(os.path.join(ext_dir, "modes", mode_name, 'shows'),
+                                                          show_configs, config_spec)
+
             show_configs = self._load_shows_in_folder(os.path.join(self.machine_path, "modes", mode_name, 'shows'),
                                                       show_configs, config_spec)
 

@@ -21,3 +21,6 @@ example_devices:
 
 event_player:
   mode_attract_started: example_hook_working
+
+modes:
+  - example_mode

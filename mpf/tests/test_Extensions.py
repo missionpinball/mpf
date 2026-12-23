@@ -4,7 +4,6 @@ import unittest
 from mpf.commands import resolve_extensions_and_specs
 from mpf.tests.MpfTestCase import MpfTestCase
 
-
 class TestExtensions(MpfTestCase):
 
     def get_config_file(self):
@@ -16,7 +15,7 @@ class TestExtensions(MpfTestCase):
     def get_machine_path(self):
         return 'tests/machine_files/extensions/'
 
-    def test_extensions(self):
+    def _assert_base_extension_loaded(self):
         from extensions.example.example import ExampleController
 
         self.advance_time_and_run()
@@ -35,6 +34,23 @@ class TestExtensions(MpfTestCase):
         self.advance_time_and_run()
         self.assertEventCalled('example_hook_working')
 
+    def test_extensions(self):
+        from extensions.example.modes.example_mode.code.example_mode import ExampleMode
+
+        self._assert_base_extension_loaded()
+
+        # Verify extension-bundled mode config & Python class loaded and run
+        self.assertIn('example_mode', self.machine.modes)
+        self.assertIsInstance(self.machine.modes['example_mode'], ExampleMode)
+        self.assertModeNotRunning('example_mode')
+
+        self.mock_event('example_mode_hook_working')
+        self.post_event('start_example_mode')
+        self.assertModeRunning('example_mode')
+        self.assertEventCalled('example_mode_hook_working')
+
+        self.post_event('stop_example_mode')
+        self.assertModeNotRunning('example_mode')
 
 class TestConfigSpec(TestExtensions):
 
@@ -47,6 +63,8 @@ class TestConfigSpec(TestExtensions):
     def get_config_spec(self):
         return ['extensions/example/example_spec.yaml']
 
+    def test_extensions(self):
+        self._assert_base_extension_loaded()
 
 class TestResolveExtensionsAndSpecs(unittest.TestCase):
 
@@ -54,14 +72,13 @@ class TestResolveExtensionsAndSpecs(unittest.TestCase):
         machine_path = os.path.abspath(os.path.join(
             os.path.dirname(__file__), 'machine_files', 'extensions'))
 
-        config_files, spec_files = resolve_extensions_and_specs(
+        config_files, spec_files, ext_dirs = resolve_extensions_and_specs(
             machine_path,
             extensions_arg='example',
             config_spec_arg='extensions/example/example_spec.yaml',
             config_files=['config.yaml']
         )
 
-        # Extension config precedes machine config; extension spec precedes standalone spec
         self.assertEqual([
             os.path.join(machine_path, 'extensions', 'example', 'example.yaml'),
             'config.yaml',
@@ -70,6 +87,9 @@ class TestResolveExtensionsAndSpecs(unittest.TestCase):
             os.path.join(machine_path, 'extensions', 'example', 'example_spec.yaml'),
             os.path.join(machine_path, 'extensions/example/example_spec.yaml'),
         ], spec_files)
+        self.assertEqual([
+            os.path.join(machine_path, 'extensions', 'example'),
+        ], ext_dirs)
 
         with self.assertRaises(FileNotFoundError):
             resolve_extensions_and_specs(machine_path, extensions_arg='nonexistent_extension')
