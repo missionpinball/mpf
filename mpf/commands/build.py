@@ -1,6 +1,6 @@
 """Command to build artifacts for non-dev operations."""
+import os
 import pickle
-
 import argparse
 from mpf.core.utility_functions import Util
 
@@ -45,6 +45,12 @@ class Command(MpfCommandLineParser):
                             help="Path to set as machine_path on the production bundle. May "
                                  "be different than the machine_path on the current machine.")
 
+        parser.add_argument("--config-spec",
+                            action="store", dest="configspec",
+                            default=None, metavar='config_spec_file',
+                            help="Additional config_spec YAML file(s) to load. Multiple files "
+                                 "can be used via a comma-separated list (no spaces between)")
+
         self.args = parser.parse_args(remaining_args)
         self.args.configfile = Util.string_to_event_list(self.args.configfile)
 
@@ -53,7 +59,13 @@ class Command(MpfCommandLineParser):
 
     def production_bundle(self):
         """Create a production bundle."""
-        config_loader = YamlMultifileConfigLoader(self.machine_path, self.args.configfile, False, False)
+        extra_spec_files = [
+            os.path.join(self.machine_path, f) if not os.path.isabs(f) else f
+            for f in Util.string_to_event_list(self.args.configspec)
+        ] if self.args.configspec else []
+
+        config_loader = YamlMultifileConfigLoader(self.machine_path, self.args.configfile, False, False,
+                                                  extra_spec_files=extra_spec_files)
 
         mpf_config = config_loader.load_mpf_config()
         if self.args.dest_path:
