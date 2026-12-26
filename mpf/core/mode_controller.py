@@ -124,7 +124,8 @@ class ModeController(MpfController):
     def _load_mode_config_spec(self, mode_string, mode_class):
         self.machine.config_validator.load_mode_config_spec(mode_string, mode_class.get_config_spec())
 
-    def _load_mode_code(self, mode_string: str, code_path: str, mode_path: Optional[str] = None) -> Optional[Callable[..., Mode]]:
+    def _load_mode_code(self, mode_string: str, code_path: str,
+                        mode_path: Optional[str] = None) -> Optional[Callable[..., Mode]]:
         """Load mode code.
 
         First try the full path and then prefix it with the mode name.
@@ -136,7 +137,11 @@ class ModeController(MpfController):
                 return Util.string_to_class("modes.{}.code.{}".format(mode_string, code_path))
             except ImportError:
                 if mode_path:
-                    rel_path = os.path.relpath(mode_path, self.machine.machine_path)
+                    try:
+                        rel_path = os.path.relpath(mode_path, self.machine.machine_path)
+                    except ValueError:
+                        rel_path = ".."
+
                     if not rel_path.startswith(".."):
                         module_prefix = ".".join(os.path.normpath(rel_path).split(os.sep))
                     else:

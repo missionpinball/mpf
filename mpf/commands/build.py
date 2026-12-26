@@ -1,5 +1,4 @@
 """Command to build artifacts for non-dev operations."""
-import os
 import pickle
 import argparse
 
@@ -76,4 +75,3 @@ class Command(MpfCommandLineParser):
             with open(ProductionConfigLoader.get_mpf_mc_bundle_path(self.machine_path), "wb") as mc_file:
                 pickle.dump(mc_config, mc_file)
         print("Success.")
-

@@ -250,7 +250,7 @@ class ConfigProcessor:
             extra_spec = FileManager.load(spec_file, False, True)
             if extra_spec:
                 extra_spec = ConfigSpecLoader.process_config_spec(extra_spec, "root")
-                config = Util.dict_merge(config, extra_spec)  # TODO determine combine_lists=False or not
+                config = Util.dict_merge(config, extra_spec, combine_lists=False)
 
         if self._store_cache:
             with open(cache_file, 'wb') as f:

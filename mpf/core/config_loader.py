@@ -140,8 +140,8 @@ class YamlMultifileConfigLoader(ConfigLoader):
                  "config_processor", "log", "mpf_path", "mc_path"]
 
     # pylint: disable-msg=too-many-arguments
-    def __init__(self, machine_path, configfile, load_cache, store_cache, extra_spec_files=None, extension_dirs=None):
-        """Initialize yaml multifile config loader."""
+    def __init__(self, machine_path, configfile, load_cache, store_cache, extra_spec_files=None, extension_dirs=None)
+:        """Initialize yaml multifile config loader."""
         self.configfile = configfile
         self.extra_spec_files = extra_spec_files or []
         self.extension_dirs = extension_dirs or []
@@ -227,7 +227,7 @@ class YamlMultifileConfigLoader(ConfigLoader):
                     mode_config_files.append(ext_config_path)
 
             if os.path.isfile(machine_config_path):
-                self.log.debug("Loading mode %s from %s", mode, mpf_config_path)
+                self.log.debug("Loading mode %s from %s", mode, machine_config_path)
                 mode_config_files.append(machine_config_path)
 
             if not mode_config_files:
@@ -325,6 +325,7 @@ class YamlMultifileConfigLoader(ConfigLoader):
                                                       show_configs, config_spec)
 
         return show_configs
+
 
 class ProductionConfigLoader(ConfigLoader):
 
