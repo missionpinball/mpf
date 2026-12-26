@@ -1,4 +1,5 @@
 import os
+import sys
 import tempfile
 
 from mpf.tests.MpfTestCase import MpfTestCase
@@ -50,6 +51,8 @@ class TestExternalPathExtension(MpfTestCase):
 
     def tearDown(self):
         super().tearDown()
+        if self._temp_dir.name in sys.path:
+            sys.path.remove(self._temp_dir.name)
         self._temp_dir.cleanup()
 
     def get_config_file(self):
