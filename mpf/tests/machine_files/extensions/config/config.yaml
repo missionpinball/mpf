@@ -1,0 +1,4 @@
+#config_version=6
+
+# run from mpf/tests/machine_files/extensions/
+#   mpf game --extensions example -bt

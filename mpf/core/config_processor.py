@@ -22,11 +22,12 @@ class ConfigProcessor:
 
     """Config processor which loads the config."""
 
-    __slots__ = ["log", "_load_cache", "_store_cache"]
+    __slots__ = ["log", "_load_cache", "_store_cache", "extra_spec_files"]
 
     def __init__(self, load_cache, store_cache):
         """Initialize config processor."""
         self.log = logging.getLogger("ConfigProcessor")
+        self.extra_spec_files = []
         self._load_cache = load_cache
         self._store_cache = store_cache
 
@@ -76,15 +77,17 @@ class ConfigProcessor:
                                      ignore_unknown_sections=False, config_spec=None) -> dict:   # pragma: no cover
         """Load multiple configs with a combined cache."""
         config = dict()     # type: Any
+
         # Step 1: Check timestamps of the filelist vs cache
-        cache_file = self.get_cache_filename(filenames)
+        cache_file = self.get_cache_filename([*filenames, *self.extra_spec_files])
+
         load_from_cache = self._load_cache
         if load_from_cache:
             cache_time = self._get_mtime_or_negative(cache_file)
             if cache_time < 0:
                 load_from_cache = False
             else:
-                for configfile in filenames:
+                for configfile in [*filenames, *self.extra_spec_files]:
                     if not os.path.isfile(configfile) or os.path.getmtime(configfile) > cache_time:
                         load_from_cache = False
                         self.log.warning('Config file in cache changed: %s', configfile)
@@ -123,8 +126,8 @@ class ConfigProcessor:
 
         # Step 5: Store to cache
         if self._store_cache:
-            config_spec_file = self._get_config_spec_file()
-            loaded_files[config_spec_file] = (os.path.getmtime(config_spec_file), os.path.getsize(config_spec_file))
+            for spec_file in [self._get_config_spec_file(), *self.extra_spec_files]:
+                loaded_files[spec_file] = (os.path.getmtime(spec_file), os.path.getsize(spec_file))
             with open(cache_file, 'wb') as f:
                 pickle.dump((config, loaded_files), f, protocol=4)
                 self.log.info('Config file cache created: %s', cache_file)
@@ -213,18 +216,28 @@ class ConfigProcessor:
     @staticmethod
     def _get_config_spec_file():
         """Return path of config_spec.yaml."""
-        return os.path.abspath(os.path.join(mpf.core.__path__[0], os.pardir, "config_spec.yaml"))
+        spec_dir = os.path.dirname(os.path.abspath(mpf.__file__))
+        return os.path.join(spec_dir, "config_spec.yaml")
 
-    def load_config_spec(self):
+    def load_config_spec(self, extra_spec_files=None):
         """Load config spec."""
-        cache_file = os.path.join(self.get_cache_dir(), "config_spec.mpf_cache")
+        self.extra_spec_files = [os.path.abspath(f) for f in (extra_spec_files or [])]
         config_spec_file = self._get_config_spec_file()
-        stats_config_spec_file = os.stat(config_spec_file)
-        if self._load_cache and os.path.isfile(cache_file) and \
-                os.path.getmtime(cache_file) == stats_config_spec_file.st_mtime:
+        all_spec_files = [config_spec_file, *self.extra_spec_files]
+
+        if self.extra_spec_files:
+            spec_hash = hashlib.md5("".join(all_spec_files).encode("UTF-8")).hexdigest()  # nosec
+            cache_file = os.path.join(self.get_cache_dir(), f"config_spec_{spec_hash}.mpf_cache")
+        else:
+            cache_file = os.path.join(self.get_cache_dir(), "config_spec.mpf_cache")
+
+        current_specs = {f: (os.path.getmtime(f), os.path.getsize(f)) for f in all_spec_files}
+        if self._load_cache and os.path.isfile(cache_file):
             try:
                 with open(cache_file, 'rb') as f:
-                    return pickle.load(f)   # nosec
+                    cached_config, loaded_specs = pickle.load(f)   # nosec
+                    if loaded_specs == current_specs:
+                        return cached_config
             except Exception:   # noqa
                 pass
 
@@ -233,11 +246,16 @@ class ConfigProcessor:
 
         config = ConfigSpecLoader.load_external_platform_config_specs(config)
 
+        for spec_file in self.extra_spec_files:
+            extra_spec = FileManager.load(spec_file, False, True)
+            if extra_spec:
+                extra_spec = ConfigSpecLoader.process_config_spec(extra_spec, "root")
+                config = Util.dict_merge(config, extra_spec, combine_lists=False)
+
         if self._store_cache:
             with open(cache_file, 'wb') as f:
-                pickle.dump(config, f, protocol=4)
-                os.utime(cache_file, ns=(stats_config_spec_file.st_atime_ns, stats_config_spec_file.st_mtime_ns))
-                self.log.info('Config spec file cache created: %s', cache_file)
+                pickle.dump((config, current_specs), f, protocol=4)
+            self.log.info('Config spec file cache created: %s', cache_file)
 
         return config
 
