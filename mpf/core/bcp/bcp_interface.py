@@ -322,7 +322,8 @@ class BcpInterface(MpfController):
         else:
             self.machine.bcp.transport.send_to_client(client,
                                                       "error",
-                                                      cmd="monitor_start?category={}".format(category),
+                                                      command="monitor_start?category={}".format(category),
+                                                      message="Invalid category value",
                                                       error="Invalid category value")
 
     async def _bcp_receive_monitor_stop(self, client, category):
@@ -352,7 +353,8 @@ class BcpInterface(MpfController):
         else:
             self.machine.bcp.transport.send_to_client(client,
                                                       "error",
-                                                      cmd="monitor_stop?category={}".format(category),
+                                                      command="monitor_stop?category={}".format(category),
+                                                      message="Invalid category value",
                                                       error="Invalid category value")
 
     def _monitor_drivers(self, client):
@@ -663,7 +665,8 @@ class BcpInterface(MpfController):
             try:
                 callback = self.bcp_receive_commands[cmd]
             except TypeError as e:
-                self.machine.bcp.transport.send_to_client(client, "error", cmd=cmd, error=str(e), kwargs=kwargs)
+                self.machine.bcp.transport.send_to_client(client, "error", command=cmd, message=str(e),
+                                                          error=str(e), kwargs=kwargs)
             else:
                 await callback(client=client, **kwargs)
 

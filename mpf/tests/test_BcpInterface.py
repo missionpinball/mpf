@@ -406,6 +406,19 @@ class TestBcpInterface(MpfBcpTestCase):
         self.advance_time_and_run()
         self.assertFalse(self.machine.bcp.transport.get_transports_for_handler('_status_request'))
 
+    def test_invalid_monitor_category_sends_error(self):
+        client = self.machine.bcp.transport.get_named_client("local_display")
+
+        for command in ("monitor_start", "monitor_stop"):
+            with mock.patch.object(client, "send") as send:
+                client.receive_queue.put_nowait((command, {'category': 'game_vars'}))
+                self.advance_time_and_run()
+
+            send.assert_called_once_with("error", {
+                "command": "{}?category=game_vars".format(command),
+                "message": "Invalid category value",
+                "error": "Invalid category value"})
+
     def test_triggers(self):
         # Test triggers and the trigger player which is used to send trigger messages from MPF over BCP
         client = self.machine.bcp.transport.get_named_client("local_display")
