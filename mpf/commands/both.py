@@ -52,20 +52,22 @@ class Command:
         """Run game and gmc."""
         # First load a config file for possible default values
         config = configparser.ConfigParser(strict=False, allow_no_value=True)
-        try:
-            # It feels cleaner to use the same config file as GMC, even though the
-            # name is misleading
-            config_path = os.path.join(machine_path, "gmc.cfg")
-            os.stat(config_path)
-            config.read(config_path)
-        except FileNotFoundError:
-            pass
+
+        if machine_path:
+            try:
+                # It feels cleaner to use the same config file as GMC, even though the
+                # name is misleading
+                config_path = os.path.join(machine_path, "gmc.cfg")
+                os.stat(config_path)
+                config.read(config_path)
+            except FileNotFoundError:
+                pass
 
         parser = argparse.ArgumentParser(description='Starts MPF and GMC concurrently')
 
         parser.add_argument("-g",
                             action="store", dest="gmc_project_path",
-                            default=config.get("cli", "gmc_project_path", fallback=machine_path).strip('\'"'),
+                            default=config.get("cli", "gmc_project_path", fallback=machine_path or "").strip('\'"'),
                             help="Path to the GMC project folder, if not current directory.")
 
         parser.add_argument("-G",

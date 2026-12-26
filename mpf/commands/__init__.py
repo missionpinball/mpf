@@ -81,7 +81,7 @@ class MpfCommandLineParser:
 
     def parse_args(self):
         """Parse command line arguments."""
-        parser = argparse.ArgumentParser(description='MPF Command')
+        parser = argparse.ArgumentParser(description='MPF Command', add_help=False)
 
         parser.add_argument("machine_path", help="Path of the machine folder.",
                             default=None, nargs='?')
@@ -117,7 +117,11 @@ class MpfCommandLineParser:
         # so that the game parser also knows to run in production mode.
         if args.production:
             remaining_args.append("-P")
-        machine_path = self.get_machine_path(args.machine_path, args.production)
+
+        if '-h' in remaining_args or '--help' in remaining_args:
+            machine_path = None
+        else:
+            machine_path = self.get_machine_path(args.machine_path, args.production)
 
         return machine_path, remaining_args
 
