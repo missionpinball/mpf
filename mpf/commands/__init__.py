@@ -12,6 +12,7 @@ from mpf._version import version
 
 EXAMPLES_FOLDER = 'examples'
 CONFIG_FOLDER = 'config'
+NON_COMMAND_MODULES = {'__init__', 'logging_formatters'}
 
 
 class MpfCommandLineParser:
@@ -158,11 +159,17 @@ class CommandLineUtility(MpfCommandLineParser):
     def execute(self):
         """Execute the command that was just set up."""
         self.check_python_version()
+        commands = self._discover_commands()
 
-        commands = set()
-
-        for file in os.listdir(os.path.join(self.mpf_path, 'commands')):
-            commands.add(os.path.splitext(file)[0])
+        if len(self.argv) > 1:
+            if self.argv[1] in ('-h', '--help'):
+                self.print_global_help(commands)
+                return
+            if self.argv[1] == 'help':
+                if len(self.argv) == 2 or self.argv[2] in ('-h', '--help'):
+                    self.print_global_help(commands)
+                    return
+                self.argv = [self.argv[0]] + self.argv[2:] + ['--help']
 
         command = 'game'
 
@@ -184,6 +191,46 @@ class CommandLineUtility(MpfCommandLineParser):
             machine_path, remaining_args = self.parse_args()
 
             _module.Command(self.mpf_path, machine_path, remaining_args)
+
+    def _discover_commands(self):
+        """Return a sorted list of built-in command names without importing them."""
+        commands = []
+        commands_dir = os.path.join(self.mpf_path, 'commands')
+        for file in sorted(os.listdir(commands_dir)):
+            if not file.endswith('.py'):
+                continue
+            name = os.path.splitext(file)[0]
+            if name in NON_COMMAND_MODULES or name.startswith('_'):
+                continue
+            commands.append(name)
+        return commands
+
+    def print_global_help(self, commands):
+        """Print top-level MPF CLI help and available commands."""
+        print("usage: mpf [command] [machine_path] [options]\n")
+        print("Mission Pinball Framework (MPF) command line utility.")
+        print("Defaults to 'game' when no command is specified.\n")
+        print("built-in commands:")
+        for name in commands:
+            try:
+                mod = import_module(f'mpf.commands.{name}')
+                if not hasattr(mod, 'Command'):
+                    continue
+                doc = mod.__doc__.strip().splitlines()[0] if mod.__doc__ else ''
+            except Exception:  # pylint: disable=broad-except
+                doc = ''
+            print(f"  {name:<16} {doc}")
+        print(f"  {'help':<16} Show help for MPF or a specific command.")
+
+        if self.external_commands:
+            print("\nexternal commands:")
+            for name in sorted(self.external_commands):
+                print(f"  {name:<16} External MPF plugin command.")
+
+        print("\nglobal options:")
+        print("  -h, --help       Show this help message and exit")
+        print("  --version        Show MPF version and exit")
+        print("\nRun 'mpf help <command>' or 'mpf <command> --help' for command-specific options.")
 
 
 def run_from_command_line(args=None):
