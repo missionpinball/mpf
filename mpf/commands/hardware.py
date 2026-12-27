@@ -1,4 +1,5 @@
 """Perform hardware operations."""
+import argparse
 import asyncio
 import os
 import random
@@ -20,12 +21,31 @@ class Command(MpfCommandLineParser):
 
     def __init__(self, args, path):
         """Parse args."""
-        command_name = args.pop(1)
-        super().__init__(args=args, path=path)
+        parser = argparse.ArgumentParser(
+            prog="mpf hardware",
+            description="Perform hardware operations."
+        )
+        subparsers = parser.add_subparsers(dest="subcommand", required=True)
 
-        machine_path, remaining_args = self.parse_args()
+        for subcmd, desc in (
+            ("scan", "Scan connected hardware platforms."),
+            ("firmware_update", "Upgrade firmware of connected hardware platforms."),
+            ("benchmark", "Benchmark hardware coil-to-switch latency."),
+        ):
+            sub_p = subparsers.add_parser(subcmd, help=desc, description=desc)
+            sub_p.add_argument("machine_path", help="Path of the machine folder.",
+                               default=None, nargs="?")
+            sub_p.add_argument("-P", action="store_true", dest="production", default=False,
+                               help="Production mode.")
+
+        parsed_args = parser.parse_args(args[1:])
+        command_name = parsed_args.subcommand
+
+        super().__init__(args=args, path=path)
+        machine_path = self.get_machine_path(parsed_args.machine_path, parsed_args.production)
         self.machine_path = machine_path
-        self.args = remaining_args
+        self.args = []
+
         config_loader = YamlMultifileConfigLoader(machine_path, ["config.yaml"], True, False)
 
         config = config_loader.load_mpf_config()
