@@ -43,3 +43,14 @@ jobs:
 
       - name: Run Prospector
         run: prospector
+
+      - name: Capture CLI help outputs
+        env:
+          MPF_HELP_DUMP_DIR: cli-help-outputs
+        run: python -m unittest mpf.tests.test_cli_help
+
+      - name: Upload CLI help output artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-help-outputs
+          path: cli-help-outputs/
