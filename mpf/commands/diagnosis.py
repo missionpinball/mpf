@@ -1,5 +1,6 @@
 """Command to show diagnosis information about mpf and mc."""
 
+import argparse
 import sys
 
 from serial.tools import list_ports
@@ -13,7 +14,12 @@ class Command:
 
     def __init__(self, mpf_path, machine_path, args):
         """Run mpf diagnosis."""
-        del args
+        parser = argparse.ArgumentParser(
+            prog="mpf diagnosis",
+            description="Show diagnosis information about MPF, MPF-MC, and serial ports."
+        )
+        parser.parse_args(args)
+
         print("MPF version: {}".format(mpf_version))
         print("MPF install location: {}".format(mpf_path))
         print("Machine folder detected: {}".format(machine_path))
