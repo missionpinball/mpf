@@ -92,11 +92,6 @@ class MpfCommandLineParser:
                             help="Production mode. Will suppress errors, wait for hardware on start and "
                                  "try to exit when startup fails. Run this inside a loop.")
 
-        parser.add_argument("--version",
-                            action="version", version=version,
-                            help="Displays the MPF, config file, and BCP "
-                                 "version info and exits")
-
         # the problem with parser.add_argument is it will take the first
         # positional argument it finds for machine_path and set it to the
         # machine path, regardless of what's in front of it. So for example,
@@ -119,7 +114,7 @@ class MpfCommandLineParser:
         if args.production:
             remaining_args.append("-P")
 
-        if '-h' in remaining_args or '--help' in remaining_args:
+        if any(flag in remaining_args for flag in ('-h', '--help', '--version')):
             machine_path = None
         else:
             machine_path = self.get_machine_path(args.machine_path, args.production)
@@ -164,6 +159,9 @@ class CommandLineUtility(MpfCommandLineParser):
         if len(self.argv) > 1:
             if self.argv[1] in ('-h', '--help'):
                 self.print_global_help(commands)
+                return
+            if self.argv[1] == '--version':
+                print(version)
                 return
             if self.argv[1] == 'help':
                 if len(self.argv) == 2 or self.argv[2] in ('-h', '--help'):
