@@ -79,7 +79,7 @@ jobs:
   macos-tests:
     name: macOS Consolidated Suite (single-osx label)
     if: contains(github.event.pull_request.labels.*.name, 'single-osx')
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Checkout MPF
         uses: actions/checkout@v6
