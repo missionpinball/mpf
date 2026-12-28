@@ -69,6 +69,8 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Install jpeg support for pillow
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
         run: brew install libjpeg-turbo
 
       - name: Run MPF tests
@@ -90,6 +92,8 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Install jpeg support for pillow
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
         run: brew install libjpeg-turbo
 
       - name: Test Python 3.10
