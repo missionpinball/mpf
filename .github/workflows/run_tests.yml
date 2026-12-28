@@ -21,13 +21,12 @@ on:
       - 0.81.x
       - 0.82.x
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   tests:
     name: Test Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    concurrency:
+      group: ${{ github.workflow }}-tests-${{ github.ref }}-${{ matrix.os }}-${{ matrix.python-version }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -57,6 +56,9 @@ jobs:
   macos-matrix-tests:
     name: Test Python ${{ matrix.python-version }} on macos-latest
     if: ${{ !contains(github.event.pull_request.labels.*.name, 'single-osx') }}
+    concurrency:
+      group: ${{ github.workflow }}-macos-${{ github.ref }}-${{ matrix.python-version }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: macos-latest
     strategy:
       fail-fast: false
@@ -79,6 +81,9 @@ jobs:
   macos-tests:
     name: macOS Consolidated Suite (single-osx label)
     if: contains(github.event.pull_request.labels.*.name, 'single-osx')
+    concurrency:
+      group: ${{ github.workflow }}-macos-${{ github.ref }}-3.10
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: macos-15-intel
     steps:
       - name: Checkout MPF
@@ -148,7 +153,7 @@ jobs:
 
   coveralls:
     name: Indicate completion to coveralls.io
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    if: ${{ always() && !cancelled() && !contains(needs.*.result, 'failure') }}
     needs: [tests, macos-matrix-tests, macos-tests]
     runs-on: ubuntu-latest
     container: python:3-slim
