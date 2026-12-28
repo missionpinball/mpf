@@ -16,7 +16,9 @@ class TimedSwitch(SystemWideDevice, ModeDevice):
     def __init__(self, machine, name):
         """Initialize Timed Switch."""
         super().__init__(machine, name)
-        self.active_switches = set()
+        # Assign a new list to change this. Device monitors are only notified on
+        # assignment.
+        self.active_switches = []
 
     def validate_and_parse_config(self, config: dict, is_mode_config: bool, debug_prefix: str = None) -> dict:
         """Validate and parse config."""
@@ -81,24 +83,20 @@ class TimedSwitch(SystemWideDevice, ModeDevice):
             for event in self.config['events_when_active']:
                 self.machine.events.post(event)
 
-        self.active_switches.add(switch_name)
+        if switch_name not in self.active_switches:
+            self.active_switches = self.active_switches + [switch_name]
 
     def _deactivate(self, switch_name, state, ms):
         del state, ms
 
-        try:
-
-            # why 'try' with 'remove' instead of 'discard'? Because we only
-            # want to post the event if it was active and there is no more
-            # active
-
-            self.active_switches.remove(switch_name)
+        # We only want to post the event if the switch was active and it was the
+        # last active one
+        if switch_name in self.active_switches:
+            self.active_switches = [x for x in self.active_switches if x != switch_name]
 
             if not self.active_switches:
                 for event in self.config['events_when_released']:
                     self.machine.events.post(event)
-        except KeyError:
-            pass
 
         '''event: (name)_active
         config_attribute: events_when_active
