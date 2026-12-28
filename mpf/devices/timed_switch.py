@@ -16,8 +16,7 @@ class TimedSwitch(SystemWideDevice, ModeDevice):
     def __init__(self, machine, name):
         """Initialize Timed Switch."""
         super().__init__(machine, name)
-        # Assign a new list to change this. Device monitors are only notified on
-        # assignment.
+        # Assign a new list to change this. Device monitors are only notified on assignment.
         self.active_switches = []
 
     def validate_and_parse_config(self, config: dict, is_mode_config: bool, debug_prefix: str = None) -> dict:
@@ -89,8 +88,7 @@ class TimedSwitch(SystemWideDevice, ModeDevice):
     def _deactivate(self, switch_name, state, ms):
         del state, ms
 
-        # We only want to post the event if the switch was active and it was the
-        # last active one
+        # We only want to post the event if the switch was active and it was the last active one
         if switch_name in self.active_switches:
             self.active_switches = [x for x in self.active_switches if x != switch_name]
 
