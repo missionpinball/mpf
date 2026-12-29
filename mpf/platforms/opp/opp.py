@@ -784,7 +784,7 @@ class OppHardwarePlatform(LightsPlatform, SwitchPlatform, DriverPlatform, ServoP
         # we can continue to poll
         self._poll_response_received[chain_serial].set()
 
-    def _get_dict_index(self, input_str):
+    def _get_dict_index(self, input_str, device):
         if not isinstance(input_str, str):
             self.raise_config_error("Invalid number format for OPP. Number should be card-number or chain-card-number "
                                     "(e.g. 0-1)", 2)
@@ -793,7 +793,8 @@ class OppHardwarePlatform(LightsPlatform, SwitchPlatform, DriverPlatform, ServoP
             chain_str, card_str, number_str = input_str.split("-")
         except ValueError:
             if len(self.serial_connections) > 1:
-                self.raise_config_error("You need to specify a chain as chain-card-number in: {}".format(input_str), 17)
+                self.raise_config_error(
+                    f"OPP {device} has number '{input_str}'. With multiple chains, use chain-card-number.", 17)
             else:
                 chain_str = list(self.serial_connections)[0].chain_serial
             try:
@@ -821,7 +822,7 @@ class OppHardwarePlatform(LightsPlatform, SwitchPlatform, DriverPlatform, ServoP
             self.raise_config_error("A request was made to configure an OPP solenoid, "
                                     "but no OPP connection is available", 4)
 
-        number = self._get_dict_index(number)
+        number = self._get_dict_index(number, f"coil '{config.name}'")
 
         if number not in self.sol_dict:
             self.raise_config_error("A request was made to configure an OPP solenoid "
@@ -852,13 +853,12 @@ class OppHardwarePlatform(LightsPlatform, SwitchPlatform, DriverPlatform, ServoP
             platform_config: Platform specific settings.
         """
         del platform_config
-        del config
         # A switch is termed as an input to OPP
         if not self.opp_connection:
             self.raise_config_error("A request was made to configure an OPP switch, "
                                     "but no OPP connection is available", 6)
 
-        number = self._get_dict_index(number)
+        number = self._get_dict_index(number, f"switch '{config.name}'")
 
         if number not in self.inp_dict:
             self.raise_config_error("A request was made to configure an OPP switch "
@@ -871,11 +871,11 @@ class OppHardwarePlatform(LightsPlatform, SwitchPlatform, DriverPlatform, ServoP
         if subtype in ("matrix", "incand"):
             return [
                 {
-                    "number": self._get_dict_index(number)
+                    "number": self._get_dict_index(number, "light")
                 }
             ]
         if not subtype or subtype == "led":
-            full_index = self._get_dict_index(number)
+            full_index = self._get_dict_index(number, "light")
             chain_serial, card, index = full_index.split('-')
             number_format = "{}-{}-{}"
             return [
