@@ -1,6 +1,8 @@
 import copy
 import logging
+from types import SimpleNamespace
 
+from mpf.exceptions.config_file_error import ConfigFileError
 from mpf.platforms.opp.opp import OppHardwarePlatform
 from unittest.mock import MagicMock
 
@@ -256,6 +258,16 @@ Matrix lights:
  - Chain: 2 Board: 0x20 Card: 0 Numbers: 0 - 63
 """
         self.assertEqual(info_str, self.machine.default_platform.get_info_string())
+
+    def test_missing_chain_identifies_device(self):
+        platform = self.machine.default_platform
+        with self.assertRaisesRegex(ConfigFileError, "coil 'c_kick'.*'3'.*chain-card-number") as error:
+            platform.configure_driver(SimpleNamespace(name='c_kick'), '3', {})
+        self.assertEqual(17, error.exception.get_error_no())
+        with self.assertRaisesRegex(ConfigFileError, "switch 's_start'.*'0-1'.*chain-card-number"):
+            platform.configure_switch('0-1', SimpleNamespace(name='s_start'), {})
+        with self.assertRaisesRegex(ConfigFileError, "light.*'0-2'.*chain-card-number"):
+            platform.parse_light_number_to_channels('0-2', 'led')
 
     def DISABLED_testOpp(self):  # disabled as this test fails randomly (but frequently) on GitHub when running on Windows.
         # assert that the watchdog does not trigger on incand only boards
