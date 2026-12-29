@@ -86,7 +86,7 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-macos-${{ github.ref }}-3.10
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     steps:
       - name: Checkout MPF
         uses: actions/checkout@v6
@@ -94,7 +94,7 @@ jobs:
       - name: Install jpeg support for pillow
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
-        run: brew install libjpeg-turbo
+        run: brew list libjpeg-turbo || brew install libjpeg-turbo
 
       - name: Test Python 3.10
         if: ${{ !cancelled() }}
