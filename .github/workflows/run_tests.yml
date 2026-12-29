@@ -157,7 +157,8 @@ jobs:
 
   coveralls:
     name: Indicate completion to coveralls.io
-    if: ${{ always() && !cancelled() && !contains(needs.*.result, 'failure') }}
+    if: ${{ always() && !cancelled() && !contains(needs.*.result, 'failure') && !contains(github.event.pull_request.labels.*.name, 'skip-coveralls') }}
+    continue-on-error: true
     needs: [tests, macos-matrix-tests, macos-tests]
     runs-on: ubuntu-latest
     container: python:3-slim
