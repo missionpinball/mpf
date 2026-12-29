@@ -16,6 +16,7 @@ COMMANDS = (
     "hardware",
     "init",
     "service",
+    "test",
 )
 
 

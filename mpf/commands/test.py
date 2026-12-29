@@ -1,28 +1,12 @@
 """Base module for running tests."""
-import os
-
 import argparse
-import logging
+import os
 import re
-import unittest
 import sys
+import unittest
 
-from kivy.logger import Logger  # pylint: disable=import-error
 from mpf.commands import MpfCommandLineParser
 from mpf.tests.MpfDocTestCase import MpfDocTestCase, MpfDocTestCaseNoFakeGame
-
-# some hacks to unbreak logging after loading the kivy logger
-root = logging.root
-os.environ['KIVY_NO_FILELOG'] = '1'
-os.environ['KIVY_NO_CONSOLELOG'] = '1'
-os.environ["KIVY_NO_ARGS"] = "1"
-
-# pylint: disable-msg=import-error,wrong-import-position
-for handler in Logger.handlers:
-    Logger.removeHandler(handler)
-sys.stdout = sys.__stdout__
-logging.root = root
-# end of anti kivy hacks
 
 SUBCOMMAND = True
 
@@ -69,14 +53,11 @@ class Command(MpfCommandLineParser):
                             raise AssertionError("Block {} (starting at 0) is incorrectly indented.".format(num))
                         indent_len = len(indent.group(0))
                     test_case += line[indent_len:] + "\n"
-                if block.group("type") == "mpf-config":
-                    if "##! no_fake_game" in test_case:
-                        test = MpfDocTestCaseNoFakeGame(config_string=test_case, base_dir=base_dir,
-                                                        simulation=simulation)
-                    else:
-                        test = MpfDocTestCase(config_string=test_case, base_dir=base_dir, simulation=simulation)
+                if "##! no_fake_game" in test_case:
+                    test = MpfDocTestCaseNoFakeGame(config_string=test_case, base_dir=base_dir,
+                                                    simulation=simulation)
                 else:
-                    test = MpfIntegrationDocTestCase(config_string=test_case, base_dir=base_dir, simulation=simulation)
+                    test = MpfDocTestCase(config_string=test_case, base_dir=base_dir, simulation=simulation)
                 test._testMethodDoc = "Block {} (starting at 0)".format(num)
                 suite.addTest(test)
         else:

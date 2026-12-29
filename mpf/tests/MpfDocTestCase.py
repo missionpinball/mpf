@@ -7,11 +7,7 @@ import shutil
 import shlex
 
 from mpf.tests.MpfGameTestCase import MpfGameTestCase
-
-from mpf.file_interfaces.yaml_roundtrip import YamlRoundtrip
-
 from mpf.file_interfaces.yaml_interface import YamlInterface
-
 from mpf.tests.MpfFakeGameTestCase import MpfFakeGameTestCase
 
 
