@@ -26,9 +26,9 @@ runs:
       shell: bash
       run: |
         if [ "${{ runner.os }}" == "Linux" ]; then
-          python3 -m coverage run -m unittest discover -s mpf/tests
+          python -m coverage run -m unittest discover -s mpf/tests
         else
-          python3 -m unittest discover -s mpf/tests
+          python -m unittest discover -s mpf/tests
         fi
 
     - name: Upload coverage data to coveralls.io
