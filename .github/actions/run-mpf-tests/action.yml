@@ -24,11 +24,13 @@ runs:
 
     - name: Run tests
       shell: bash
+      env:
+        PYTHONUNBUFFERED: "1"
       run: |
         if [ "${{ runner.os }}" == "Linux" ]; then
-          python -m coverage run -m unittest discover -s mpf/tests
+          python -u -m coverage run -m unittest discover -s mpf/tests
         else
-          python -m unittest discover -s mpf/tests
+          python -u -c "import faulthandler, sys, unittest; faulthandler.dump_traceback_later(30, repeat=True); sys.exit(not unittest.TextTestRunner().run(unittest.defaultTestLoader.discover('mpf/tests')).wasSuccessful())"
         fi
 
     - name: Upload coverage data to coveralls.io
