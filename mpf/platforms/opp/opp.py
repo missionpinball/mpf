@@ -822,7 +822,7 @@ class OppHardwarePlatform(LightsPlatform, SwitchPlatform, DriverPlatform, ServoP
             self.raise_config_error("A request was made to configure an OPP solenoid, "
                                     "but no OPP connection is available", 4)
 
-        number = self._get_dict_index(number, f"coil '{config.name}'")
+        number = self._get_dict_index(number, f"driver '{config.name}'")
 
         if number not in self.sol_dict:
             self.raise_config_error("A request was made to configure an OPP solenoid "

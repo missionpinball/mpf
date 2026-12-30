@@ -261,7 +261,7 @@ Matrix lights:
 
     def test_missing_chain_identifies_device(self):
         platform = self.machine.default_platform
-        with self.assertRaisesRegex(ConfigFileError, "coil 'c_kick'.*'3'.*chain-card-number") as error:
+        with self.assertRaisesRegex(ConfigFileError, "driver 'c_kick'.*'3'.*chain-card-number") as error:
             platform.configure_driver(SimpleNamespace(name='c_kick'), '3', {})
         self.assertEqual(17, error.exception.get_error_no())
         with self.assertRaisesRegex(ConfigFileError, "switch 's_start'.*'0-1'.*chain-card-number"):
