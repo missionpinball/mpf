@@ -637,10 +637,11 @@ class BcpInterface(MpfController):
     def _player_added(self, num, player, **kwargs):
         del player
         del kwargs
-        self.machine.bcp.transport.send_to_clients_with_handler(
-            handler="_core_events",
-            bcp_command="player_added",
-            player_num=num)
+        # Explicit subscribers already receive the full event via bcp_trigger.
+        transport = self.machine.bcp.transport
+        monitors = set(transport.get_transports_for_handler("_core_events"))
+        triggers = transport.get_transports_for_handler("player_added")
+        transport.send_to_clients(monitors.difference(triggers), bcp_command="player_added", player_num=num)
 
     async def process_bcp_message(self, cmd, kwargs, client):
         """Process BCP message.

@@ -3,7 +3,8 @@ import asyncio
 from unittest import mock
 
 from mpf.core.events import RegisteredHandler
-from mpf.tests.MpfBcpTestCase import MpfBcpTestCase
+from mpf.core.player import Player
+from mpf.tests.MpfBcpTestCase import MockBcpClient, MockExternalBcpClient, MpfBcpTestCase
 
 
 class CallHandler:
@@ -299,6 +300,30 @@ class TestBcpInterface(MpfBcpTestCase):
         # The BCP queue should be empty
         queue = self._bcp_external_client.reset_and_return_queue()
         self.assertFalse(queue)
+
+    def test_player_added_subscriptions(self):
+        """An explicit player_added trigger takes precedence for that client only."""
+        client = self._bcp_external_client
+        monitor = MockExternalBcpClient(MockBcpClient(self.machine, "monitor", self.machine.bcp))
+        self.machine.bcp.transport.register_transport(monitor.mock_bcp_client)
+        for connection in (client, monitor):
+            connection.send('monitor_start', {'category': 'core_events'})
+        client.send('register_trigger', {'event': 'player_added'})
+        self.advance_time_and_run()
+        client.reset_and_return_queue()
+
+        player = Player(self.machine, 1)
+        self.post_event('player_added', player=player, num=player.number)
+        self.assertEqual([('trigger', {'name': 'player_added', 'player': player, 'num': 2})],
+                         client.reset_and_return_queue())
+        self.assertEqual([('player_added', {'player_num': 2})], monitor.reset_and_return_queue())
+
+        # Removing the trigger leaves the original core subscription intact.
+        client.send('remove_trigger', {'event': 'player_added'})
+        self.advance_time_and_run()
+        player = Player(self.machine, 2)
+        self.post_event('player_added', player=player, num=player.number)
+        self.assertEqual([('player_added', {'player_num': 3})], client.reset_and_return_queue())
 
     def test_player_vars_monitor(self):
         # register monitor
