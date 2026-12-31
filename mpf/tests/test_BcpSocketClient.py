@@ -191,6 +191,28 @@ class TestBcpSocketClient(MpfTestCase):
         self.client_socket.recv_queue.append(b'invalid_method?param1=1&param2=2\n')
         self.advance_time_and_run()
 
+    def testClosingTransportUnregistersClient(self):
+        self._bcp_client.exit_on_close = False
+        self._bcp_client._sender.close()
+        self.assertIn(self._bcp_client, self.machine.bcp.transport.get_all_clients())
+
+        with unittest.mock.patch.object(self.machine, "stop") as mock_stop:
+            self.machine.bcp.transport.send_to_all_clients("test_command", param1="1")
+            mock_stop.assert_not_called()
+
+        self.assertNotIn(self._bcp_client, self.machine.bcp.transport.get_all_clients())
+
+    def testClosingTransportWithExitOnCloseStopsMachine(self):
+        self._bcp_client.exit_on_close = True
+        self._bcp_client._sender.close()
+        self.assertIn(self._bcp_client, self.machine.bcp.transport.get_all_clients())
+
+        with unittest.mock.patch.object(self.machine, "stop") as mock_stop:
+            self.machine.bcp.transport.send_to_all_clients("test_command", param1="1")
+            mock_stop.assert_called_once()
+
+        self.assertNotIn(self._bcp_client, self.machine.bcp.transport.get_all_clients())
+
 
 class TestBcpSocketMultipleClients(MpfTestCase):
 

@@ -266,7 +266,10 @@ class BCPClientSocket(BaseBcpClient):
         """Stop and shut down the socket client."""
         self.debug_log("Stopping socket client")
 
-        if self._send_goodbye:
+        if not self._sender:
+            return
+
+        if self._send_goodbye and not self._sender.transport.is_closing():
             self.send_goodbye()
 
         self._sender.close()
@@ -289,9 +292,9 @@ class BCPClientSocket(BaseBcpClient):
         if self._debug:
             self.debug_log('Sending "%s"', bcp_string)
 
-        if hasattr(self._sender.transport, "is_closing") and self._sender.transport.is_closing():
+        if self._sender.transport.is_closing():
             self.warning_log("Failed to write to bcp since transport is closing. Transport %s", self._sender.transport)
-            return
+            raise BrokenPipeError()
         self._sender.write((bcp_string + '\n').encode())
 
     # pylint: disable-msg=inconsistent-return-statements
@@ -308,7 +311,7 @@ class BCPClientSocket(BaseBcpClient):
             message = message[0:-1]
 
             if BYTE_MARKER in message:
-                message, bytes_needed = message.split(b'&bytes=')
+                message, bytes_needed = message.split(BYTE_MARKER)
                 bytes_needed = int(bytes_needed)
 
                 rawbytes = await self._receiver.readexactly(bytes_needed)

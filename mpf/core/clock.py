@@ -1,6 +1,8 @@
 """MPF clock and main loop."""
 import asyncio
+import atexit
 import datetime
+import sys
 from typing import Tuple
 from serial_asyncio import create_serial_connection
 from mpf.core.logging import LogMixin
@@ -47,10 +49,12 @@ class ClockBase(LogMixin):
     """A clock object with event support."""
 
     __slots__ = ["machine", "loop"]
+    _win_timer_initialized = False
 
     def __init__(self, machine=None, loop=None):
         """Initialize clock."""
         super().__init__()
+        self._enable_high_res_timer()
         self.machine = machine
 
         # needed since the test clock is setup before the machine
@@ -69,6 +73,17 @@ class ClockBase(LogMixin):
             self.loop = loop                        # type: asyncio.AbstractEventLoop
 
         asyncio.set_event_loop(self.loop)
+
+    @classmethod
+    def _enable_high_res_timer(cls):
+        if cls._win_timer_initialized or sys.platform != "win32":
+            return
+        cls._win_timer_initialized = True
+        # pylint: disable-msg=import-outside-toplevel
+        import ctypes
+        winmm = ctypes.WinDLL("winmm")
+        if winmm.timeBeginPeriod(1) == 0:
+            atexit.register(winmm.timeEndPeriod, 1)
 
     def _get_or_create_loop(self):
         try:
@@ -134,7 +149,8 @@ class ClockBase(LogMixin):
 
         A wrapper for create_serial_connection() returning a (reader, writer) pair.
 
-        The reader returned is a StreamReader instance; the writer is a StreamWriter instance.
+        The reader returned is a StreamReader instance; the writer is a
+        StreamWriter instance.
 
         The arguments are all the usual arguments to Serial(). Additional
         optional keyword arguments are loop (to set the event loop instance

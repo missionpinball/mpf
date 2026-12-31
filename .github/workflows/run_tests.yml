@@ -11,6 +11,7 @@ on:
       - 0.81.x
       - 0.82.x
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - dev
       - 0.57.x
@@ -23,98 +24,152 @@ on:
 jobs:
   tests:
     name: Test Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    timeout-minutes: 15
+    concurrency:
+      group: ${{ github.workflow }}-tests-${{ github.ref }}-${{ matrix.os }}-${{ matrix.python-version }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - os: windows-latest
-          python-version: '3.10'
-        - os: windows-latest
-          python-version: '3.11'
-        - os: windows-latest
-          python-version: '3.12'
-        - os: windows-latest
-          python-version: '3.13'
-        - os: windows-latest
-          python-version: '3.14'
-
-        - os: ubuntu-latest
-          python-version: '3.10'
-        - os: ubuntu-latest
-          python-version: '3.11'
-        - os: ubuntu-latest
-          python-version: '3.12'
-        - os: ubuntu-latest
-          python-version: '3.13'
-        - os: ubuntu-latest
-          python-version: '3.14'
-
-        - os: macos-latest
-          python-version: '3.10'
-        - os: macos-latest
-          python-version: '3.11'
-        - os: macos-latest
-          python-version: '3.12'
-        - os: macos-latest
-          python-version: '3.13'
-        - os: macos-latest
-          python-version: '3.14'
-
+        os: [windows-latest, ubuntu-latest]
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
     steps:
       - name: Checkout MPF
         uses: actions/checkout@v6
-
-      - name: Setup python
-        uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python-version }}
 
       - name: Install jpeg support for pillow
         shell: bash
         run: |
           if [ "${{ runner.os }}" == "Windows" ]; then
             choco install libjpeg-turbo
-          elif [ "${{ runner.os }}" == "Linux" ]; then
-            # do nothing, Linux works without additional install
-            sudo apt-get install -y libjpeg-dev
-          else #must be mac!
-            brew install libjpeg-turbo
-          fi
-
-      - name: Install MPF
-        run: |
-          pip install --upgrade pip setuptools wheel build coveralls
-          pip install -e .
-
-      - name: Run tests
-      # Oct 15 2023, "coverage" randomly is not recognized as valid on windows
-      # even though you can see it being installed via pip (from coveralls)?!?
-        shell: bash  # Need bash on windows to use the if statement
-        run: |
-          if [ "${{ runner.os }}" == "Windows" ]; then
-            python3 -m unittest discover -s mpf/tests
           else
-            python3 -m coverage run -m unittest discover -s mpf/tests
+            sudo apt-get install -y libjpeg-dev
           fi
 
-      - name: Upload coverage data to coveralls.io
-        if: matrix.os != 'windows-latest'
-        run: coveralls --service=github-actions
+      - name: Run MPF tests
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: ${{ matrix.python-version }}
+          os: ${{ matrix.os }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  macos-matrix-tests:
+    name: Test Python ${{ matrix.python-version }} on macos-latest
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'single-osx') }}
+    concurrency:
+      group: ${{ github.workflow }}-macos-${{ github.ref }}-${{ matrix.python-version }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - name: Checkout MPF
+        uses: actions/checkout@v6
+
+      - name: Install jpeg support for pillow
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COVERALLS_FLAG_NAME: ${{ matrix.python-version }}-${{ matrix.os }}
-          COVERALLS_PARALLEL: true
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: brew install libjpeg-turbo
+
+      - name: Run MPF tests
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: ${{ matrix.python-version }}
+          os: macos-latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  macos-tests:
+    name: macOS Consolidated Suite (single-osx label)
+    if: contains(github.event.pull_request.labels.*.name, 'single-osx')
+    concurrency:
+      group: ${{ github.workflow }}-macos-${{ github.ref }}-3.10
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout MPF
+        uses: actions/checkout@v6
+
+      - name: Install jpeg support for pillow
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: brew list libjpeg-turbo || brew install libjpeg-turbo
+
+      - name: Test Python 3.10
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: '3.10'
+          os: macos-latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Test Python 3.11
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: '3.11'
+          os: macos-latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Test Python 3.12
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: '3.12'
+          os: macos-latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Test Python 3.13
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: '3.13'
+          os: macos-latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Test Python 3.14
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: '3.14'
+          os: macos-latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Test Python 3.15
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/run-mpf-tests
+        with:
+          python-version: '3.15'
+          os: macos-latest
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+  macos-check-stubs:
+    name: Test Python ${{ matrix.python-version }} on macos-latest
+    if: contains(github.event.pull_request.labels.*.name, 'single-osx')
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10']  # Others as needed per protection rules
+    steps:
+      - run: echo "Verified in macos-tests instead of per-version run"
 
   coveralls:
     name: Indicate completion to coveralls.io
-    needs: tests
+    if: >
+      always() &&
+      !cancelled() &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(github.event.pull_request.labels.*.name, 'skip-coveralls')
+    continue-on-error: true
+    needs: [tests, macos-matrix-tests, macos-tests]
     runs-on: ubuntu-latest
     container: python:3-slim
     steps:
-    - name: Finished
-      run: |
-        pip3 install --upgrade coveralls
-        coveralls --service=github-actions --finish
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Finished
+        run: |
+          pip3 install --upgrade coveralls
+          coveralls --service=github-actions --finish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

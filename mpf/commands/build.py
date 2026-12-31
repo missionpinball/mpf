@@ -17,38 +17,43 @@ class Command(MpfCommandLineParser):
 
     def __init__(self, args, path):
         """Parse args."""
-        command_name = args.pop(1)
-        super().__init__(args=args, path=path)
-
-        machine_path, remaining_args = self.parse_args()
-        self.machine_path = machine_path
-        self.args = remaining_args
-
         parser = argparse.ArgumentParser(
-            description='Build MPF production config.')
+            prog="mpf build",
+            description="Build artifacts for non-dev operations."
+        )
+        subparsers = parser.add_subparsers(dest="subcommand", required=True)
 
-        parser.add_argument("-c",
-                            action="store", dest="configfile",
-                            default="config.yaml", metavar='config_file',
-                            help="The name of a config file to load. Default "
-                                 "is "
-                                 "config.yaml. Multiple files can be used "
-                                 "via a comma-"
-                                 "separated list (no spaces between)")
+        bundle_parser = subparsers.add_parser(
+            "production_bundle",
+            help="Build MPF production config.",
+            description="Build MPF production config."
+        )
+        bundle_parser.add_argument("machine_path", help="Path of the machine folder.",
+                                   default=None, nargs="?")
+        bundle_parser.add_argument("-P", action="store_true", dest="production", default=False,
+                                   help="Production mode.")
+        bundle_parser.add_argument("-c",
+                                   action="store", dest="configfile",
+                                   default="config.yaml", metavar='config_file',
+                                   help="The name of a config file to load. Default "
+                                        "is "
+                                        "config.yaml. Multiple files can be used "
+                                        "via a comma-"
+                                        "separated list (no spaces between)")
+        bundle_parser.add_argument("-b",
+                                   action="store_false", dest="mc", default=True,
+                                   help="Builds a production config for MPF only, without MC.")
+        bundle_parser.add_argument("--dest-path",
+                                   action="store", dest="dest_path", default=False,
+                                   help="Path to set as machine_path on the production bundle. May "
+                                        "be different than the machine_path on the current machine.")
 
-        parser.add_argument("-b",
-                            action="store_false", dest="mc", default=True,
-                            help="Builds a production config for MPF only, without MC.")
-
-        parser.add_argument("--dest-path",
-                            action="store", dest="dest_path", default=False,
-                            help="Path to set as machine_path on the production bundle. May "
-                                 "be different than the machine_path on the current machine.")
-
-        self.args = parser.parse_args(remaining_args)
+        self.args = parser.parse_args(args[1:])
+        super().__init__(args=args, path=path)
+        self.machine_path = self.get_machine_path(self.args.machine_path, self.args.production)
         self.args.configfile = Util.string_to_event_list(self.args.configfile)
 
-        method = getattr(self, command_name)
+        method = getattr(self, self.args.subcommand)
         method()
 
     def production_bundle(self):

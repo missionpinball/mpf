@@ -149,72 +149,64 @@ mpf:
 
 logging:
     console:
-      asset_manager: none
-      ball_controller: none
-      ball_search: basic
-      bcp: basic
-      bcp_client: basic
-      bcp_interface: basic
-      bcp_server: basic
-      clock: none
-      config_players: none  # todo
-      data_manager: none  # todo subclasses
-      delay_manager: none
-      device_manager: none
-      event_manager: basic
-      extra_balls: none
-      file_manager: none  # todo
-      light_controller: none
-      logic_blocks: none
-      machine_controller: basic
-      machine_vars: basic
-      mode_controller: basic
-      placeholder_manager: none
-      platforms: none  # todo
-      platform_controller: none
-      players: basic  # todo
-      plugins: none  # todo
-      score_reel_controller: none
-      service_controller: basic
-      settings_controller: none
-      show_controller: none
-      switch_controller: basic
-      text_ui: none
-      timers: none
+        asset_manager: none
+        ball_controller: none
+        ball_search: basic
+        bcp: basic
+        bcp_client: basic
+        bcp_interface: basic
+        bcp_server: basic
+        clock: none
+        config_players: none
+        data_manager: none
+        delay_manager: none
+        device_manager: none
+        event_manager: basic
+        extra_balls: none
+        light_controller: none
+        logic_blocks: none
+        machine_controller: basic
+        machine_vars: basic
+        mode_controller: basic
+        placeholder_manager: none
+        platform_controller: none
+        score_reel_controller: none
+        service_controller: basic
+        settings_controller: none
+        show_controller: none
+        switch_controller: basic
+        text_ui: none
+        timers: none
 
     file:
-      asset_manager: basic
-      ball_controller: basic
-      ball_search: basic
-      bcp: basic
-      bcp_client: basic
-      bcp_interface: basic
-      bcp_server: basic
-      clock: none
-      config_players: basic
-      data_manager: basic
-      delay_manager: none
-      device_manager: basic
-      event_manager: basic
-      extra_balls: basic
-      file_manager: basic
-      light_controller: basic
-      logic_blocks: basic
-      machine_controller: basic
-      machine_vars: basic
-      mode_controller: basic
-      placeholder_manager: basic
-      platforms: basic
-      platform_controller: basic
-      players: full
-      plugins: basic
-      score_reel_controller: basic
-      service_controller: basic
-      settings_controller: basic
-      show_controller: basic
-      switch_controller: basic
-      text_ui: none
-      timers: none
+        asset_manager: basic
+        ball_controller: basic
+        ball_search: basic
+        bcp: basic
+        bcp_client: basic
+        bcp_interface: basic
+        bcp_server: basic
+        clock: none
+        config_players: basic
+        data_manager: basic
+        delay_manager: none
+        device_manager: basic
+        event_manager: basic
+        extra_balls: basic
+        light_controller: basic
+        logic_blocks: basic
+        machine_controller: basic
+        machine_vars: basic
+        mode_controller: basic
+        placeholder_manager: basic
+        platform_controller: basic
+        score_reel_controller: basic
+        service_controller: basic
+        settings_controller: basic
+        show_controller: basic
+        switch_controller: basic
+        text_ui: none
+        timers: none
 
 p_roc:
     lamp_matrix_strobe_time: 100ms
@@ -413,48 +405,48 @@ shows:
               color: off
 
 settings:
-  flipper_power:
-    label: Flipper power
-    sort: 1000
-    values:
-      0.8: Weak
-      1.0: Normal (default)
-      1.2: Strong
-    key_type: float
-    default: 1.0
+    flipper_power:
+        label: Flipper power
+        sort: 1000
+        values:
+            0.8: Weak
+            1.0: Normal (default)
+            1.2: Strong
+        key_type: float
+        default: 1.0
 
 machine_vars:
-  master_volume:
-    initial_value: 0.5
-    value_type: float
-    persist: true
+    master_volume:
+        initial_value: 0.5
+        value_type: float
+        persist: true
 
 psus:
-  default:
-    voltage: 48
+    default:
+        voltage: 48
 
 hardware:
-  platform: smart_virtual
-  coils: default
-  switches: default
-  lights: default
-  dmd: default
-  accelerometers: default
-  servo_controllers: default
-  i2c: default
-  shaker_controllers: default
-  stepper_controllers: default
-  motor_controllers: default
+    platform: smart_virtual
+    coils: default
+    switches: default
+    lights: default
+    dmd: default
+    accelerometers: default
+    servo_controllers: default
+    i2c: default
+    shaker_controllers: default
+    stepper_controllers: default
+    motor_controllers: default
 
 combo_switches:
-  both_flippers:
-    tag_1: left_flipper
-    tag_2: right_flipper
-    events_when_both: flipper_cancel
+    both_flippers:
+        tag_1: left_flipper
+        tag_2: right_flipper
+        events_when_both: flipper_cancel
 
 timed_switches:
-  flipper_cradle:
-    switch_tags: left_flipper, right_flipper
-    time: 3s
-    events_when_active: flipper_cradle
-    events_when_released: flipper_cradle_release
+    flipper_cradle:
+        switch_tags: left_flipper, right_flipper
+        time: 3s
+        events_when_active: flipper_cradle
+        events_when_released: flipper_cradle_release

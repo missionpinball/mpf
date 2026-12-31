@@ -406,6 +406,19 @@ class TestBcpInterface(MpfBcpTestCase):
         self.advance_time_and_run()
         self.assertFalse(self.machine.bcp.transport.get_transports_for_handler('_status_request'))
 
+    def test_invalid_monitor_category_sends_error(self):
+        client = self.machine.bcp.transport.get_named_client("local_display")
+
+        for command in ("monitor_start", "monitor_stop"):
+            with mock.patch.object(client, "send") as send:
+                client.receive_queue.put_nowait((command, {'category': 'game_vars'}))
+                self.advance_time_and_run()
+
+            send.assert_called_once_with("error", {
+                "command": "{}?category=game_vars".format(command),
+                "message": "Invalid category value",
+                "error": "Invalid category value"})
+
     def test_triggers(self):
         # Test triggers and the trigger player which is used to send trigger messages from MPF over BCP
         client = self.machine.bcp.transport.get_named_client("local_display")
@@ -436,6 +449,39 @@ class TestBcpInterface(MpfBcpTestCase):
         self.advance_time_and_run()
         queue = self._bcp_external_client.reset_and_return_queue()
         self.assertFalse(queue)
+
+    def test_service_start_stop_are_idempotent(self):
+        """A BCP client may not know whether service mode is active.
+
+        A second start (e.g. while the operator is in the service menu) or a
+        stop while service mode is not active must not raise and end MPF.
+        """
+        self.assertFalse(self.machine.service.is_in_service())
+
+        self._bcp_external_client.send('service', {'subcommand': 'start'})
+        self.advance_time_and_run()
+        self.assertTrue(self.machine.service.is_in_service())
+
+        # second start is ignored
+        self._bcp_external_client.send('service', {'subcommand': 'start'})
+        self.advance_time_and_run()
+        self.assertTrue(self.machine.service.is_in_service())
+
+        # Leave service mode from the machine side (e.g. the operator exits
+        # the service menu). Done directly here: a BCP stop while in service
+        # waits in machine.reset() for reset_complete from this same mock
+        # client, whose receive loop is busy with that stop.
+        self.loop.run_until_complete(self.machine.service.stop_service())
+        self.advance_time_and_run()
+        self.assertFalse(self.machine.service.is_in_service())
+
+        # stop while not in service mode is ignored but still replies
+        self._bcp_external_client.reset_and_return_queue()
+        self._bcp_external_client.send('service', {'subcommand': 'stop'})
+        self.advance_time_and_run()
+        self.assertFalse(self.machine.service.is_in_service())
+        self.assertIn(('service_stop', {}),
+                      self._bcp_external_client.reset_and_return_queue())
 
     def test_list_coils(self):
         self.assertIn('mode1', self.machine.modes)

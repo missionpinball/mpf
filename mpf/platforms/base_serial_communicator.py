@@ -18,6 +18,7 @@ class BaseSerialCommunicator:
     """Basic Serial Communcator for platforms."""
 
     __slots__ = ["machine", "platform", "log", "debug", "port", "baud", "xonxoff", "reader", "writer", "read_task"]
+    close_timeout = 0.5
 
     # pylint: disable=too-many-arguments
     def __init__(self, platform, port: str, baud: int, xonxoff=False) -> None:
@@ -144,8 +145,15 @@ class BaseSerialCommunicator:
         if self.writer:
             self.writer.close()
             if hasattr(self.writer, "wait_closed"):
-                # Python 3.7+ only
-                self.machine.clock.loop.run_until_complete(self.writer.wait_closed())
+                try:
+                    self.machine.clock.loop.run_until_complete(
+                        asyncio.wait_for(self.writer.wait_closed(), timeout=self.close_timeout)
+                    )
+                except asyncio.TimeoutError:
+                    self.log.warning("Timed out waiting for serial connection %s to close; aborting transport",
+                                     self.port)
+                    if self.writer.transport:
+                        self.writer.transport.abort()
             self.writer = None
 
     def send(self, msg):

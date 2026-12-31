@@ -1,4 +1,5 @@
 """Light config player."""
+import re
 from typing import List
 
 from mpf.config_players.device_config_player import DeviceConfigPlayer
@@ -98,8 +99,10 @@ class LightPlayer(DeviceConfigPlayer):
         if isinstance(color, str) and color == "stop":
             self._light_remove(light, instance_dict, full_context, fade_ms)
             return
+
         if isinstance(color, str) and color != "on":
             color = self._convert_color(color, context=light)
+
         light.color(color, key=full_context, fade_ms=fade_ms, priority=priority, start_time=start_time)
         instance_dict[(full_context, light)] = light
 
@@ -138,11 +141,13 @@ class LightPlayer(DeviceConfigPlayer):
         """Parse express config."""
         value = str(value).replace(' ', '')
         fade = None
-        if '-f' in value:
-            # Value contains both a color value and a fade value, parse it into
-            # its individual components
-            composite_value = value.split('-f')
-            value = composite_value[0]
-            fade = Util.string_to_ms(composite_value[1])
+
+        composite_value = re.split(r'-f(?![^()]*\))', value, maxsplit=1)
+        if len(composite_value) == 2:
+            value, fade_value = composite_value
+            if fade_value.startswith('(') and fade_value.endswith(')'):
+                fade = fade_value  # "(string)" passes down to token system and is evaluated later
+            else:
+                fade = Util.string_to_ms(fade_value)
 
         return dict(color=value, fade=fade)
