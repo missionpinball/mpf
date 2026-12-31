@@ -133,6 +133,14 @@ class Command:
                  "and try to exit when startup fails. Run this inside a loop.")
 
         parser.add_argument(
+            "--seed",
+            action="store",
+            dest="seed",
+            default=None,
+            help="Seed for the root randomizer."
+        )
+
+        parser.add_argument(
             "-t",
             action="store_false",
             dest='text_ui',

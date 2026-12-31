@@ -392,7 +392,13 @@ class MpfTestCase(unittest.TestCase):
             'platform_integration_test': False,
             'create_config_cache': True,
             'text_ui': False,
+            'seed': self.get_seed(),
         }
+
+
+    def get_seed(self):
+        """Return seed for the root randomizer."""
+        return None
 
     def advance_time_and_run(self, delta=1.0):
         """Advance the test clock and run anything that should run during that

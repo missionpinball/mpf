@@ -4,6 +4,14 @@ from mpf.tests.MpfTestCase import MpfTestCase
 from mpf.core.randomizer import Randomizer, ListRandomizer
 
 
+class TestSeededMachineRandomizer(MpfTestCase):
+    def get_seed(self):
+        return 'custom_cli_seed'
+
+    def test_machine_options_seed(self):
+        self.assertEqual('custom_cli_seed', self.machine.randomizers['root'].seed)
+
+
 class TestRandomizer(unittest.TestCase):
     def test_randomizer_seed(self):
         r1 = Randomizer(seed=42)

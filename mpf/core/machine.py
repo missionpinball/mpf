@@ -458,7 +458,9 @@ class MachineController(LogMixin):
 
     def _initialize_randomizers(self) -> None:
         """Register the root randomizer."""
-        machine_seed = random.random()  # NOSONAR
+        machine_seed = self.options.get('seed')
+        if machine_seed is None:
+            machine_seed = random.random()  # NOSONAR
         self.randomizers['root'] = Randomizer(machine=self, name='root', seed=machine_seed)
 
     def register_randomizer(self, randomizer: Randomizer) -> None:
