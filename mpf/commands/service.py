@@ -1,4 +1,6 @@
 """Service cli."""
+
+import argparse
 import asyncio
 import cmd
 
@@ -331,7 +333,11 @@ class Command:
         """Run service cli."""
         del mpf_path
         del machine_path
-        del args
+        parser = argparse.ArgumentParser(
+            prog="mpf service",
+            description="Launch the interactive MPF service shell over BCP."
+        )
+        parser.parse_args(args)
 
         reader, writer = asyncio.get_event_loop().run_until_complete(asyncio.open_connection("localhost", 5051))
         client = AsyncioBcpClientSocket(writer, reader)

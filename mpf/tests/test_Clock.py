@@ -1,11 +1,11 @@
 """Clock tests."""
 
+import sys
 import unittest
 
 import asyncio
 
 from mpf.core.clock import ClockBase
-from functools import partial
 
 counter = 0
 
@@ -41,6 +41,12 @@ class ClockTestCase(unittest.TestCase):
 
     def callback1(self, number):
         self.callback_order.append(number)
+
+    def test_high_res_timer_flag(self):
+        if sys.platform == "win32":
+            self.assertTrue(ClockBase._win_timer_initialized)
+        else:
+            self.assertFalse(ClockBase._win_timer_initialized)
 
     def test_schedule_once(self):
         self.clock.schedule_once(callback)

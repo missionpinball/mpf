@@ -2,6 +2,7 @@
 
 from mpf.tests.test_Fast import TestFastBase
 from mpf.tests.MpfTestCase import test_config
+from mpf.core.rgb_color import RGBColor
 
 class TestFastSeg(TestFastBase):
     """Tests the FAST Audio Interface boards."""
@@ -21,7 +22,7 @@ class TestFastSeg(TestFastBase):
         # This was migrated from MPF 0.56 and has not been tested with real hardware.
         # There's a chance it doesn't actually work, but should be simple to fix.
 
-        self.assertEqual(5, len(self.machine.segment_displays))
+        self.assertEqual(6, len(self.machine.segment_displays))
 
         seg_addresses = list()
 
@@ -44,3 +45,14 @@ class TestFastSeg(TestFastBase):
         for display, colors in self.seg_cpu.seg_colors.items():
             for digit in colors:
                 self.assertEqual('FFFFFF', digit)
+
+        # Verify cumulative hex_id offsets across 7-, 6-, and 2-digit displays
+        self.assertEqual(['00', '07', '0E', '15', '1C', '22'], seg_addresses)
+
+        # Test text slicing and color count on the 2-digit display
+        disp6 = self.machine.segment_displays['7_seg_display_6']
+        disp6.add_text('1234')
+        disp6.set_color([RGBColor('ff0000')])
+        self.advance_time_and_run()
+        self.assertEqual('34', self.seg_cpu.seg_digits['22'])
+        self.assertEqual(['FF0000', 'FF0000'], self.seg_cpu.seg_colors['22'])

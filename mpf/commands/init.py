@@ -1,5 +1,6 @@
 """Command to initialize an MPF project folder."""
 
+import argparse
 import os
 import pathlib
 import shutil
@@ -17,8 +18,16 @@ class Command:
     def __init__(self, argv, path):
         """Generate config and mode folders."""
         # If a path is provided, use it
-        if len(argv) > 1:
-            path = os.path.join(path, argv[1])
+        parser = argparse.ArgumentParser(
+            prog="mpf init",
+            description="Initialize an MPF project folder."
+        )
+        parser.add_argument("project_path", nargs="?", default=None,
+                            help="Directory path for the new project (defaults to current directory).")
+        parsed_args = parser.parse_args(argv[1:])
+        if parsed_args.project_path:
+            path = os.path.join(path, parsed_args.project_path)
+
         self.path = path
 
         print(f"Initializing MPF project at path {self.path}")

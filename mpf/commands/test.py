@@ -35,9 +35,9 @@ class Command(MpfCommandLineParser):
     def __init__(self, args, path):  # pylint: disable=too-many-locals
         """Parse args."""
         super().__init__(args, path)
-        test_file = self.argv.pop(1)
+        parser = argparse.ArgumentParser(prog="mpf test", description="Run a text unit test from CLI.")
 
-        parser = argparse.ArgumentParser(description='MPF Command')
+        parser.add_argument("test_file", help="Path to the test file to execute.")
 
         parser.add_argument("-v", help="verbose",
                             default=False, action="store_true", dest="verbose")
@@ -45,6 +45,7 @@ class Command(MpfCommandLineParser):
                             default=False, action="store_true", dest="start_mc")
 
         args = parser.parse_args(self.argv[1:])
+        test_file = args.test_file
 
         with open(test_file, encoding="utf-8") as f:
             test_string = f.read()

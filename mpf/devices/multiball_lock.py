@@ -75,7 +75,7 @@ class MultiballLock(EnableDisableMixin, ModeDevice):
                 device.eject(device.available_balls)
 
             if total_ball_to_drain > 0:
-                self.log.info("Ejected %s balls to empty lock devices. "
+                self.info_log("Ejected %s balls to empty lock devices. "
                               "Waiting for them to drain!", total_ball_to_drain)
                 queue.wait()
                 self.machine.events.add_handler("ball_drain", self._wait_for_drain, queue=queue,
@@ -88,7 +88,7 @@ class MultiballLock(EnableDisableMixin, ModeDevice):
 
         # check if the lock is physically full and not virtually full and release balls in that case
         if self._physically_remaining_space <= 0 and not self.is_virtually_full:
-            self.log.info("Will release a ball because the lock is physically full but not virtually for the player.")
+            self.info_log("Will release a ball because the lock is physically full but not virtually for the player.")
             # TODO: eject to next playfield
             self.lock_devices[0].eject()
             queue.wait()
@@ -319,13 +319,14 @@ class MultiballLock(EnableDisableMixin, ModeDevice):
         '''
 
         # schedule eject of new balls for all physically locked balls
-        if self.config['balls_to_replace'] == -1 or new_locked_balls <= self.config['balls_to_replace']:
+        balls_to_replace = self.config['balls_to_replace'].evaluate([])
+        if balls_to_replace == -1 or new_locked_balls <= balls_to_replace:
             self.info_log("%s locked balls and %s to replace, requesting %s new balls",
-                          new_locked_balls, self.config['balls_to_replace'], balls_to_lock_physically)
+                          new_locked_balls, balls_to_replace, balls_to_lock_physically)
             self._request_new_balls(balls_to_lock_physically)
         else:
             self.info_log("%s locked balls exceeds %s to replace, not requesting any balls",
-                          new_locked_balls, self.config['balls_to_replace'])
+                          new_locked_balls, balls_to_replace)
 
         self.info_log("Locked %s balls virtually and %s balls physically", balls_to_lock, balls_to_lock_physically)
 

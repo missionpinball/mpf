@@ -23,3 +23,6 @@ segment_displays:
     7_seg_display_5:
         number: 4
         size: 6
+    7_seg_display_6:
+        number: 5
+        size: 2
