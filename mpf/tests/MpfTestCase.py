@@ -961,12 +961,12 @@ class MpfTestCase(unittest.TestCase):
                     f"{round(duration, 2)} > {self.expected_duration}s")
 
         self.machine.log.debug("Test ended")
-        if sys.exc_info != (None, None, None):
+        if sys.exc_info() != (None, None, None):
             # disable teardown logging after error
             logging.basicConfig(level=99)
         else:
             # fire all delays
-            self.advance_time_and_run(300)
+            self.advance_time_and_run(1)
         self.machine._do_stop()
         self.machine = None
 

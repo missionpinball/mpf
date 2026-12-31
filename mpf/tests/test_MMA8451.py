@@ -42,21 +42,24 @@ class TestMMA8451(MpfTestCase):
                            (0x11, 0x40): True,  # orientation mode on
                            (0x2A, 0x2D): True,  # low noise and activate
                            }
-        with patch("mpf.platforms.virtual.VirtualI2cDevice.i2c_read8", new=self.i2c_read8):
-            with patch("mpf.platforms.virtual.VirtualI2cDevice.i2c_read_block", new=self.i2c_read_block):
-                with patch("mpf.platforms.virtual.VirtualI2cDevice.i2c_write8", new=self.i2c_write8):
-                    super().setUp()
-                    self.advance_time_and_run(1)
+        for target, replacement in (
+            ("mpf.platforms.virtual.VirtualI2cDevice.i2c_read8", self.i2c_read8),
+            ("mpf.platforms.virtual.VirtualI2cDevice.i2c_read_block", self.i2c_read_block),
+            ("mpf.platforms.virtual.VirtualI2cDevice.i2c_write8", self.i2c_write8),
+        ):
+            patcher = patch(target, new=replacement)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+        super().setUp()
+        self.advance_time_and_run(1)
 
         self.assertFalse(self.i2c_expect)
 
     def test_init_and_poll(self):
-        with patch("mpf.platforms.virtual.VirtualI2cDevice.i2c_read8", new=self.i2c_read8):
-            with patch("mpf.platforms.virtual.VirtualI2cDevice.i2c_read_block", new=self.i2c_read_block):
-                with patch("mpf.platforms.virtual.VirtualI2cDevice.i2c_write8", new=self.i2c_write8):
-                    self.assertEqual((0, 0, 0), self.machine.accelerometers["test_accelerometer"].value)
+        self.assertEqual((0, 0, 0), self.machine.accelerometers["test_accelerometer"].value)
 
-                    self.read_value = bytearray([0, 0, 0, 0, 60, 10])
-                    self.advance_time_and_run(.1)
+        self.read_value = bytearray([0, 0, 0, 0, 60, 10])
+        self.advance_time_and_run(.1)
 
-                    self.assertEqual((0, 0, 9.199), self.machine.accelerometers["test_accelerometer"].value)
+        self.assertEqual((0, 0, 9.199), self.machine.accelerometers["test_accelerometer"].value)
