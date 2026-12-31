@@ -15,6 +15,7 @@ class TestRandomEventPlayer(MpfTestCase):
         return 'tests/machine_files/event_players/'
 
     def test_machine_tests(self):
+        self.assertIn("random__global.test_machine_force_different", self.machine.randomizers)
         tester = TestRandomEventPlayerBase(self, "machine")
         tester.run_all_tests()
 

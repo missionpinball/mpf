@@ -1,5 +1,6 @@
 """Random event config player."""
 from mpf.core.config_player import ConfigPlayer
+from mpf.core.mode import Mode
 from mpf.core.randomizer import ListRandomizer
 from mpf.core.utility_functions import Util
 
@@ -22,6 +23,16 @@ class RandomEventPlayer(ConfigPlayer):
     def is_entry_valid_outside_mode(settings) -> bool:
         """Return true if scope is not player."""
         return settings['scope'] != "player"
+
+    def register_player_events(self, config, mode: Mode = None, priority=0):
+        """Register events and eagerly instantiate configured randomizers."""
+        result = super().register_player_events(config, mode, priority)
+        if config:
+            context = mode.name if mode else "_global"
+            for event, settings in config.items():
+                if settings['scope'] != "player" or (self.machine.game and self.machine.game.player):
+                    self.find_or_create_randomizer(settings, context, event)
+        return result
 
     def _build_randomizer(self, settings, name):
         self.info_log(f"Instantiating ListRandomizer {name}")
