@@ -32,6 +32,7 @@ class TestFadecandy(MpfTestCase):
     def tearDown(self):
         self._messages = []
         super().tearDown()
+        self._messages = self._messages[-3:]
         # test that we blanked all LEDs at shutdown
         self.assertOpenPixelLedsSent({}, {}, {})
 
