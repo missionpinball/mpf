@@ -237,6 +237,7 @@ bcp:
     connections: list|subconfig(bcp_connection)|None
     servers: list|subconfig(bcp_server)|None
 bcp_connection:
+    enabled: single|bool|true
     host: single|str|None
     port: single|int|5050
     type: single|str|

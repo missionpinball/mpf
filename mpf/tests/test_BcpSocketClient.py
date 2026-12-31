@@ -237,12 +237,20 @@ class TestBcpSocketMultipleClients(MpfTestCase):
         self.clock.mock_socket("localhost", 5050, self.client_socket_1)
         self.client_socket_2 = MockBcpQueueSocket(self.loop)
         self.clock.mock_socket("localhost", 9001, self.client_socket_2)
+        self.disabled_socket = MockBcpQueueSocket(self.loop)
+        self.clock.mock_socket("localhost", 9002, self.disabled_socket)
 
     def get_config_file(self):
         return 'multiple_connections_config.yaml'
 
     def get_machine_path(self):
         return 'tests/machine_files/bcp/'
+
+    def test_disabled_connection(self):
+        self.assertTrue(self._bcp_client_1)
+        self.assertTrue(self._bcp_client_2)
+        self.assertFalse(self.machine.bcp.transport.get_named_client("disabled_display"))
+        self.assertTrue(self.disabled_socket.send_queue.empty())
 
     async def receive_func(self, *args, **kwargs):
         self.receive_mock(*args, **kwargs)

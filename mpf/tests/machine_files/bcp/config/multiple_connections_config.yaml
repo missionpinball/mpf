@@ -10,8 +10,16 @@ bcp:
             required: True
             exit_on_close: True
         another_display:
+            enabled: True
             host: localhost
             port: 9001
+            type: mpf.core.bcp.bcp_socket_client.BCPClientSocket
+            required: True
+            exit_on_close: True
+        disabled_display:
+            enabled: False
+            host: localhost
+            port: 9002
             type: mpf.core.bcp.bcp_socket_client.BCPClientSocket
             required: True
             exit_on_close: True

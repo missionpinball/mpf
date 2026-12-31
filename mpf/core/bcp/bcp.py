@@ -3,6 +3,7 @@ import asyncio
 from functools import partial
 from typing import List, TYPE_CHECKING
 
+from mpf.core.config_validator import ValidationPath
 from mpf.core.events import QueuedEvent
 from mpf.core.mpf_controller import MpfController
 
@@ -64,6 +65,10 @@ class Bcp(MpfController):
 
         client_connect_futures = []
         for name, settings in self.machine.config['bcp']['connections'].items():
+            path = ValidationPath(None, f"bcp:connections:{name}:enabled")
+            if not self.machine.config_validator.validate_item(settings.get('enabled', True), 'bool', path):
+                continue
+
             self.machine.events.post('bcp_connection_attempt',
                                      name=name,
                                      host=settings['host'],
