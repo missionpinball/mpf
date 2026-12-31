@@ -6,8 +6,10 @@ class Randomizer:
 
     """Generic list randomizer."""
 
-    def __init__(self, items, machine=None, template_type='event'):
+    def __init__(self, items, machine=None, template_type='event', seed=None):
         """Initialize Randomizer."""
+        self.seed = seed
+        self._random = random.Random(seed)
         self.fallback_value = None
         self.force_different = True
         self.force_all = False
@@ -187,8 +189,7 @@ class Randomizer:
         # Add additional template_type support here, as needed
         return value
 
-    @staticmethod
-    def pick_weighted_random(items):
+    def pick_weighted_random(self, items):
         """Pick a random item.
 
         Args:
@@ -196,7 +197,7 @@ class Randomizer:
             items: Items to select from
         """
         total_weights = sum([x[1] for x in items])
-        value = random.randint(1, total_weights)
+        value = self._random.randint(1, total_weights)
         index_value = 0
 
         for item in items:
