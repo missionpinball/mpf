@@ -145,6 +145,8 @@ class MpfTestCase(unittest.TestCase):
 
     """Primary TestCase class used for all MPF unit tests."""
 
+    default_seed = None
+
     def __init__(self, methodName='runTest'):
         LogMixin.unit_test = True
 
@@ -398,7 +400,7 @@ class MpfTestCase(unittest.TestCase):
 
     def get_seed(self):
         """Return seed for the root randomizer."""
-        return None
+        return self.default_seed
 
     def advance_time_and_run(self, delta=1.0):
         """Advance the test clock and run anything that should run during that

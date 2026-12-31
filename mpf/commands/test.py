@@ -11,6 +11,7 @@ from kivy.logger import Logger  # pylint: disable=import-error
 from mpf.commands import MpfCommandLineParser
 from mpf.tests.MpfDocTestCase import MpfDocTestCase, MpfDocTestCaseNoFakeGame
 from mpf.tests.MpfIntegrationDocTestCase import MpfIntegrationDocTestCase
+from mpf.tests.MpfTestCase import MpfTestCase
 
 # some hacks to unbreak logging after loading the kivy logger
 root = logging.root
@@ -43,8 +44,13 @@ class Command(MpfCommandLineParser):
                             default=False, action="store_true", dest="verbose")
         parser.add_argument("-m", help="Start MC on non sphinx test (auto-detected in sphinx)",
                             default=False, action="store_true", dest="start_mc")
+        parser.add_argument("--seed", help="Seed for the root randomizer.",
+                            default=None, action="store", dest="seed")
 
         args = parser.parse_args(self.argv[1:])
+        if args.seed is not None:
+            MpfTestCase.default_seed = args.seed
+
         test_file = args.test_file
 
         with open(test_file, encoding="utf-8") as f:
