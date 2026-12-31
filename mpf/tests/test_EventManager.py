@@ -580,7 +580,7 @@ class TestEventManager(MpfFakeGameTestCase, MpfTestCase):
         self.machine.events.add_handler('test_random_event_player3', self.event_handler3)
         self.advance_time_and_run(1)
 
-        with patch('random.randint', return_value=1) as mock_random:
+        with patch('random.Random.randint', return_value=1) as mock_random:
             self.machine.events.post('test_random_event_player1', test="123")
             self.advance_time_and_run(1)
             mock_random.assert_called_once_with(1, 2)
@@ -593,7 +593,7 @@ class TestEventManager(MpfFakeGameTestCase, MpfTestCase):
         self.assertEqual(tuple(), self._handler2_args)
         self.assertEqual(dict(test="123"), self._handler2_kwargs)
 
-        with patch('random.randint', return_value=1) as mock_random:
+        with patch('random.Random.randint', return_value=1) as mock_random:
             self.machine.events.post('test_random_event_player1', test="123")
             self.advance_time_and_run(1)
             mock_random.assert_called_once_with(1, 1)
@@ -666,7 +666,7 @@ class TestEventManager(MpfFakeGameTestCase, MpfTestCase):
         self.assertTrue(self.machine.mode_controller.is_active("test_mode"))
 
         # now the event should get replayed
-        with patch('random.randint', return_value=1) as mock_random:
+        with patch('random.Random.randint', return_value=1) as mock_random:
             self.machine.events.post('test_random_event_player_mode1', test="123")
             self.advance_time_and_run(1)
             mock_random.assert_called_once_with(1, 2)
@@ -712,7 +712,7 @@ class TestEventManager(MpfFakeGameTestCase, MpfTestCase):
         self.assertTrue(self.machine.mode_controller.is_active("game_mode"))
 
         # now the event should get replayed
-        with patch('random.randint', return_value=1) as mock_random:
+        with patch('random.Random.randint', return_value=1) as mock_random:
             self.machine.events.post('test_random_event_player_mode2', test="123")
             self.advance_time_and_run(1)
             mock_random.assert_called_once_with(1, 2)
@@ -870,7 +870,7 @@ class TestEventManager(MpfFakeGameTestCase, MpfTestCase):
         self.post_event("test_mode_start")
         self.advance_time_and_run()
 
-        with patch('random.randint', return_value=1) as mock_random:
+        with patch('random.Random.randint', return_value=1) as mock_random:
             self.machine.events.post('test_random_event_player_weighted')
             self.advance_time_and_run(1)
             mock_random.assert_called_once_with(1, 1001)
@@ -881,7 +881,7 @@ class TestEventManager(MpfFakeGameTestCase, MpfTestCase):
         self.mock_event("out3")
         self.mock_event("out4")
 
-        with patch('random.randint', return_value=2) as mock_random:
+        with patch('random.Random.randint', return_value=2) as mock_random:
             self.machine.events.post('test_random_event_player_weighted')
             self.advance_time_and_run(1)
             mock_random.assert_called_once_with(1, 1001)
@@ -892,7 +892,7 @@ class TestEventManager(MpfFakeGameTestCase, MpfTestCase):
         self.mock_event("out3")
         self.mock_event("out4")
 
-        with patch('random.randint', return_value=500) as mock_random:
+        with patch('random.Random.randint', return_value=500) as mock_random:
             self.machine.events.post('test_random_event_player_weighted')
             self.advance_time_and_run(1)
             mock_random.assert_called_once_with(1, 1001)
