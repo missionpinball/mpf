@@ -23,6 +23,13 @@ RegisteredHandler = namedtuple("RegisteredHandler", ["callback", "priority", "kw
 PostedEvent = namedtuple("PostedEvent", ["event", "type", "callback", "kwargs"])
 
 
+class _OneShotHandler(RegisteredHandler):
+
+    """Mark a single-use registration without changing the tuple sent to BCP monitors."""
+
+    consumed = False
+
+
 class EventHandlerException(Exception):
 
     """Exception from within an event handler."""
@@ -130,7 +137,7 @@ class EventManager(MpfController):
         queue.clear()
 
     def add_handler(self, event: str, handler: Any, priority: int = 1, blocking_facility: Any = None,
-                    **kwargs) -> EventHandlerKey:
+                    *, remove_on_called: bool = False, **kwargs) -> EventHandlerKey:
         """Register an event handler to respond to an event.
 
         Args:
@@ -148,6 +155,8 @@ class EventManager(MpfController):
                 They're called from highest to lowest. (i.e. priority 100 is
                 called before priority 1.)
             blocking_facility: Facility which can block this event.
+            remove_on_called: Remove this registration on its first invocation.
+                A skipped handler stays registered until it runs.
             **kwargs: Any any additional keyword/argument pairs entered here
                 will be attached to the handler and called whenever that
                 handler is called. Note these are in addition to kwargs that
@@ -243,8 +252,9 @@ class EventManager(MpfController):
         if hasattr(handler, "relative_priority") and not isinstance(handler, MagicMock):
             priority += handler.relative_priority
 
-        self.registered_handlers[event].append(RegisteredHandler(handler, priority, kwargs, key, condition,
-                                                                 blocking_facility))
+        handler_type = _OneShotHandler if remove_on_called else RegisteredHandler
+        self.registered_handlers[event].append(handler_type(handler, priority, kwargs, key, condition,
+                                                            blocking_facility))
 
         if self._debug:
             self.debug_log("Registered %s as a handler for '%s', priority: %s, "
@@ -304,7 +314,7 @@ class EventManager(MpfController):
             )
 
     def replace_handler(self, event: str, handler: Any, priority: int = 1,
-                        **kwargs: dict) -> EventHandlerKey:
+                        *, remove_on_called: bool = False, **kwargs: dict) -> EventHandlerKey:
         """Check to see if a handler (optionally with kwargs) is registered for an event and replaces it if so.
 
         Args:
@@ -314,6 +324,7 @@ class EventManager(MpfController):
             handler: The method of the handler you want to check.
             priority: Optional priority of the new handler that will be
                 registered.
+            remove_on_called: Remove the new registration on its first invocation.
             **kwargs: The kwargs you want to check and the kwargs that will be
                 registered with the new handler.
 
@@ -339,7 +350,7 @@ class EventManager(MpfController):
                     if rh[0] == handler:
                         self.registered_handlers[event].remove(rh)
 
-        return self.add_handler(event, handler, priority, **kwargs)
+        return self.add_handler(event, handler, priority, remove_on_called=remove_on_called, **kwargs)
 
     def remove_all_handlers_for_event(self, event: str) -> None:
         """Remove all handlers for event.
@@ -671,18 +682,30 @@ class EventManager(MpfController):
                                this_event[2], this_event[3])
             self.debug_log("+========================================")
 
-    async def _run_handlers_sequential(self, event: str, callback, kwargs: dict) -> None:
+    def _consume_one_shot(self, event, handler):
+        """Remove before calling so a nested post cannot call the same registration twice."""
+        handlers = self.registered_handlers.get(event, ())
+        for index, registered in enumerate(handlers):
+            if registered is handler:
+                del handlers[index]
+                handler.consumed = True
+                self._remove_event_if_empty(event)
+                return True
+        # Another queue consumed this registration or it was explicitly removed.
+        return False
+
+    async def _run_handlers_sequential(self, event: str, callback, kwargs: dict,
+                                       one_shots: List[_OneShotHandler]) -> None:
         """Run all handlers for an event."""
         if self._debug:
             self.debug_log("^^^^ Processing queue event '%s'. Callback: %s,"
                            " Args: %s", event, callback, kwargs)
 
-        # all handlers may have been removed in the meantime
-        if event not in self.registered_handlers:
+        # Preserve cancellation but complete the queue if another task consumed its one-shot.
+        if event not in self.registered_handlers and not any(h.consumed for h in one_shots):
             return
 
-        # Now let's call the handlers one-by-one, including any kwargs
-        for handler in self.registered_handlers[event][:]:
+        for handler in self.registered_handlers.get(event, ())[:]:
             # use slice above so we don't process new handlers that came
             # in while we were processing previous handlers
 
@@ -692,6 +715,8 @@ class EventManager(MpfController):
 
             # if condition exists and is not true skip
             if handler.condition is not None and not handler.condition.evaluate(merged_kwargs):
+                continue
+            if isinstance(handler, _OneShotHandler) and not self._consume_one_shot(event, handler):
                 continue
 
             # log if debug is enabled and this event is not the timer tick
@@ -746,6 +771,8 @@ class EventManager(MpfController):
             # if condition exists and is not true skip
             if handler.condition is not None and not handler.condition.evaluate(merged_kwargs):
                 continue
+            if isinstance(handler, _OneShotHandler) and not self._consume_one_shot(event, handler):
+                continue
 
             if self._debug:
                 self.debug_log("%s (priority: %s) responding to event '%s'"
@@ -783,7 +810,8 @@ class EventManager(MpfController):
             # fast path if there are not handlers
             self.callback_queue.append((callback, kwargs))
         else:
-            task = asyncio.create_task(self._run_handlers_sequential(event, callback, kwargs))
+            one_shots = [h for h in self.registered_handlers[event] if isinstance(h, _OneShotHandler)]
+            task = asyncio.create_task(self._run_handlers_sequential(event, callback, kwargs, one_shots))
             task.add_done_callback(self._queue_task_done)
             self._queue_tasks.append(task)
 

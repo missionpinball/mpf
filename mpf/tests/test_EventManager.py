@@ -134,6 +134,89 @@ class TestEventManager(MpfFakeGameTestCase, MpfTestCase):
         self.assertEqual(tuple(), self._handler1_args)
         self.assertEqual(dict(), self._handler1_kwargs)
 
+    def test_remove_on_called(self):
+        events = self.machine.events
+        events.add_handler('test_event{value > 1}', self.event_handler1, remove_on_called=True, extra='ok')
+        self.post_event_with_params('test_event', value=1)
+        self.assertEqual(0, self._handler1_called)
+        self.post_event_with_params('test_event', value=2)
+        self.post_event_with_params('test_event', value=3)
+        self.assertEqual(1, self._handler1_called)
+        self.assertEqual({'value': 2, 'extra': 'ok'}, self._handler1_kwargs)
+        self.assertFalse(events.does_event_exist('test_event'))
+
+    def test_remove_on_called_only_removes_its_registration(self):
+        events = self.machine.events
+        events.add_handler('test_event', self.event_handler1, priority=2, remove_on_called=True)
+        events.add_handler('test_event', self.event_handler1)
+        events.post('test_event')
+        events.post('test_event')
+        self.advance_time_and_run()
+        self.assertEqual(3, self._handler1_called)
+
+    def test_remove_on_called_does_not_compare_payloads(self):
+        class Payload:
+            def __eq__(self, other):
+                raise ValueError("payloads cannot be compared")
+
+        events = self.machine.events
+        events.add_handler('test_event', self.event_handler1, payload=Payload())
+        events.add_handler('test_event', self.event_handler1, payload=Payload(), remove_on_called=True)
+        self.post_event('test_event')
+        self.post_event('test_event')
+        self.assertEqual(3, self._handler1_called)
+
+    def test_remove_on_called_queue(self):
+        events = self.machine.events
+        events.add_handler('test_event', self.event_handler1, remove_on_called=True)
+        events.post_queue('test_event', callback=self.queue_callback)
+        events.post_queue('test_event', callback=self.queue_callback)
+        self.advance_time_and_run()
+        self.assertEqual(1, self._handler1_called)
+        self.assertEqual(2, self._queue_callback_called)
+        self.assertFalse(events.does_event_exist('test_event'))
+
+    def test_remove_on_called_while_queue_waits(self):
+        events = self.machine.events
+        events.add_handler('test_event{wait}', self.event_handler_add_queue, priority=2)
+        events.add_handler('test_event', self.event_handler1, remove_on_called=True)
+        events.post_queue('test_event', callback=self.queue_callback, wait=True)
+        self.advance_time_and_run()
+        self.assertEqual(0, self._handler1_called)
+
+        events.post_queue('test_event', callback=self.queue_callback, wait=False)
+        self.advance_time_and_run()
+        self.assertEqual(1, self._handler1_called)
+        self._queue.clear()
+        self.advance_time_and_run()
+        self.assertEqual(1, self._handler1_called)
+        self.assertEqual(2, self._queue_callback_called)
+
+    def test_replace_with_remove_on_called(self):
+        events = self.machine.events
+        events.add_handler('test_event', self.event_handler1, value=1)
+        events.replace_handler('test_event', self.event_handler1, value=1, remove_on_called=True)
+        self.post_event('test_event')
+        self.assertEqual(1, self._handler1_called)
+        self.assertEqual({'value': 1}, self._handler1_kwargs)
+        self.assertFalse(events.does_event_exist('test_event'))
+
+    def test_queue_handler_removed_before_task_starts(self):
+        events = self.machine.events
+
+        async def post_and_remove(once):
+            key = events.add_handler('test_event', self.event_handler1, remove_on_called=once)
+            events.post_queue('test_event', callback=self.queue_callback)
+            events.process_event_queue()
+            events.remove_handler_by_key(key)
+
+        for once in (False, True):
+            with self.subTest(remove_on_called=once):
+                self.loop.run_until_complete(post_and_remove(once))
+                self.advance_time_and_run()
+                self.assertEqual(0, self._handler1_called)
+                self.assertEqual(0, self._queue_callback_called)
+
     def test_event_double_register(self):
         # tests that a handler responds to a regular event post
         self.machine.events.add_handler('test_event', self.event_handler1)
