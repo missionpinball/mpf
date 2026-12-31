@@ -1,0 +1,10 @@
+#config_version=6
+mode:
+  start_events: start_balls_to_replace
+
+multiball_locks:
+    lock_dynamic_replace:
+        lock_devices: bd_lock_triple
+        balls_to_lock: 3
+        locked_ball_counting_strategy: physical_only
+        balls_to_replace: machine.balls_to_replace

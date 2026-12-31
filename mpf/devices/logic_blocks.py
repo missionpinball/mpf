@@ -192,10 +192,11 @@ class LogicBlock(SystemWideDevice, ModeDevice):
         self.debug_log("Enabling")
         self.enabled = True
         self.post_update_event()
-        self._logic_block_timer_start()
+        self._logic_block_timer_restart()
 
     def _post_hit_events(self, **kwargs):
         self.post_update_event()
+        self._logic_block_timer_restart()
         for event in self.config['events_when_hit']:
             self.machine.events.post(event, **kwargs)
             '''event: logicblock_(name)_hit
@@ -244,9 +245,9 @@ class LogicBlock(SystemWideDevice, ModeDevice):
         self.value = self.get_start_value()
         self.debug_log("Resetting")
         self.post_update_event()
-        self._logic_block_timer_start()
+        self._logic_block_timer_restart()
 
-    def _logic_block_timer_start(self):
+    def _logic_block_timer_restart(self):
         if self.config['logic_block_timeout']:
             self.debug_log("Setting up a logic block timer for %sms",
                            self.config['logic_block_timeout'])
@@ -272,7 +273,9 @@ class LogicBlock(SystemWideDevice, ModeDevice):
         enable them. They will run from start of your logic block until it is
         stopped.
         '''
-        self.reset()
+        self.completed = False
+        self.value = self.get_start_value()
+        self.post_update_event()
 
     @event_handler(5)
     def event_restart(self, **kwargs):
@@ -431,7 +434,7 @@ class Counter(LogicBlock):
             return
         evaluated_value = value.evaluate_or_none(kwargs)
         if evaluated_value is None:
-            self.log.warning("Placeholder %s for counter add did not evaluate with args %s", value, kwargs)
+            self.warning_log("Placeholder %s for counter add did not evaluate with args %s", value, kwargs)
             return
         # Add to the counter the specified value
         self.value += evaluated_value
@@ -452,7 +455,7 @@ class Counter(LogicBlock):
             return
         evaluated_value = value.evaluate_or_none(kwargs)
         if evaluated_value is None:
-            self.log.warning("Placeholder %s for counter substract did not evaluate with args %s", value, kwargs)
+            self.warning_log("Placeholder %s for counter substract did not evaluate with args %s", value, kwargs)
             return
         # Subtract from the counter the specified value
         self.value -= evaluated_value
@@ -473,7 +476,7 @@ class Counter(LogicBlock):
             return
         evaluated_value = value.evaluate_or_none(kwargs)
         if evaluated_value is None:
-            self.log.warning("Placeholder %s for counter jump did not evaluate with args %s", value, kwargs)
+            self.warning_log("Placeholder %s for counter jump did not evaluate with args %s", value, kwargs)
             return
         # Set the internal value of the counter to the specified value
         self.value = evaluated_value

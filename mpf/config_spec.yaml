@@ -150,7 +150,7 @@ ball_devices:
     mechanical_eject: single|bool|false
     player_controlled_eject_event: single|event_handler|None
     ball_search_order: single|int|200
-    auto_fire_on_unexpected_ball: single|bool|true
+    auto_fire_on_unexpected_ball: single|template_bool|True
     target_on_unexpected_ball: single|machine(ball_devices)|None
     ejector: ignore
     counter: ignore
@@ -295,7 +295,7 @@ coils:
     default_pulse_ms: single|template_ms|None
     default_pulse_power: single|float(0,1)|None
     default_timed_enable_ms: single|template_ms|None
-    default_hold_power: single|float(0,1)|None
+    default_hold_power: single|template_float|None
     pulse_with_timed_enable: single|bool|false
     max_pulse_ms: single|ms|None
     max_pulse_power: single|float(0,1)|1.0
@@ -316,10 +316,10 @@ dc_motors:
     __type__: device
     default_power: single|float|0.0
     number: single|str|
-    control_events: dict|str:subconfig(dc_motors_pulse_settings)|None
+    control_events: dict|str:subconfig(dc_motor_pulse_settings)|None
     platform: single|str|None
     platform_settings: single|dict|None
-dc_motors_pulse_settings:
+dc_motor_pulse_settings:
     action: single|enum(pulse,reverse_pulse,stop)|pulse
     power: single|float|None
     duration: single|template_secs|None
@@ -606,7 +606,7 @@ fast_breakout:
     model: single|str|
 fast_led_port:
     port: single|int|
-    type: single|enum(ws2812,apa-102,sk6812,mixed)|ws2812
+    type: single|enum(ws2812,apa102,sk6812,mixed)|ws2812
     count: single|int|32
     rgbw_numbers: list|int|None  # only used with the "mixed" type
 fast_aud:
@@ -681,6 +681,10 @@ fast_switches:
 fast_coils:
     recycle_ms: single|ms|None
     pwm2_ms: single|ms|None
+    max_eos_ms: single|ms|None
+    micro_flip_ms: single|ms|None
+    max_on_ms: single|ms|None
+    next_flip_ms: single|ms|None
 fast_servos:
     max_us: single|int|2000
     min_us: single|int|1000
@@ -817,10 +821,14 @@ light_segment_displays:
 light_stripes:
     __valid_in__: machine
     __type__: device
+    name_start: single|int|0
     number_start: single|int|0
     start_channel: single|str|None
     previous: single|machine(lights)|None
     number_template: single|str|None
+    name_template: single|str|None
+    tag_start: single|int|0
+    tag_template: single|str|None
     start_x: single|float|None
     start_y: single|float|None
     direction: single|float|None
@@ -830,10 +838,14 @@ light_stripes:
 light_rings:
     __valid_in__: machine
     __type__: device
+    name_start: single|int|0
     number_start: single|int|0
     start_channel: single|str|None
     previous: single|machine(lights)|None
     number_template: single|str|None
+    name_template: single|str|None
+    tag_start: single|int|0
+    tag_template: single|str|None
     center_x: single|float|None
     center_y: single|float|None
     start_angle: single|float|0
@@ -843,10 +855,14 @@ light_rings:
 neoseg_displays:
     __valid_in__: machine
     __type__: device
+    name_start: single|int|0
     number_start: single|int|0
     start_channel: single|str|None
     previous: single|machine(lights)|None
     number_template: single|str|None
+    name_template: single|str|None
+    tag_start: single|int|0
+    tag_template: single|str|None
     start_x: single|float|None
     start_y: single|float|None
     size: single|enum(2digit,8digit,2digit-rg-swapped,8digit-rg-swapped)|8digit
@@ -1009,6 +1025,7 @@ mpf:
     __valid_in__: machine                           # todo add to validator
     __type__: config
     default_pulse_ms: single|int|10
+    default_hold_power: single|float(0,1)|None
     default_timed_enable_ms: single|int|0
     default_ball_search: single|bool|false
     default_light_hw_update_hz: single|int|50
@@ -1059,7 +1076,7 @@ multiball_locks:
     __valid_in__: mode
     __type__: device
     balls_to_lock: single|int|
-    balls_to_replace: single|int|-1
+    balls_to_replace: single|template_int|-1
     ball_lost_action: single|str|None
     blocking_facility: single|str|None
     lock_devices: list|machine(ball_devices)|

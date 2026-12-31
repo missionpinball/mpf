@@ -1,0 +1,20 @@
+#config_version=6
+mpf:
+    default_hold_power: 0.25
+
+machine_vars:
+    test_hold_power:
+        initial_value: 0.5
+        value_type: float
+        persist: false
+
+coils:
+    coil_machine_default:
+        number: 1
+    coil_with_limit:
+        number: 2
+        default_hold_power: 0.5
+        max_hold_power: 1.0
+    coil_template:
+        number: 3
+        default_hold_power: machine.test_hold_power

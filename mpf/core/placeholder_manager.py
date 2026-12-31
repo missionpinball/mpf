@@ -264,17 +264,21 @@ class TextTemplate:
         self.text = str(text)
         self._change_callback = None
 
+    def _create_formatter(self, parameters, subscribe):
+        """Create the formatter used to evaluate this template."""
+        return MpfFormatter(self.machine, parameters, subscribe)
+
     def evaluate(self, parameters) -> str:
         """Evaluate placeholder to string."""
         try:
-            f = MpfFormatter(self.machine, parameters, False)
+            f = self._create_formatter(parameters, False)
             return f.format(self.text)
         except Exception as e:
             raise AssertionError("Failed to format {} with {}".format(self.text, parameters)) from e
 
     def evaluate_and_subscribe(self, parameters) -> Tuple[str, asyncio.Future]:
         """Evaluate placeholder to string and subscribe to changes."""
-        f = MpfFormatter(self.machine, parameters, True)
+        f = self._create_formatter(parameters, True)
         value = f.format(self.text)
         subscriptions = f.subscriptions
         if not subscriptions:
@@ -655,7 +659,13 @@ class BasePlaceholderManager(MpfController):
         }
 
     def _eval_tuple(self, node, variables, subscribe):
-        return tuple([self._eval(x, variables, subscribe) for x in node.elts])
+        values = []
+        subscriptions = []
+        for element in node.elts:
+            value, subscription = self._eval(element, variables, subscribe)
+            values.append(value)
+            subscriptions += subscription
+        return tuple(values), subscriptions
 
     @staticmethod
     def _parse_template(template_str):
@@ -739,19 +749,18 @@ class BasePlaceholderManager(MpfController):
         value, subscription = self._eval(node.value, variables, subscribe)
         if isinstance(node.slice, ast.Constant):
             return value[node.slice.value], subscription
-        if isinstance(node.slice, ast.Index):
-            slice_value, slice_subscript = self._eval(node.slice.value, variables, subscribe)
-            try:
-                return value[slice_value], subscription + slice_subscript
-            except ValueError:
-                raise TemplateEvalError(subscription + slice_subscript)
         if isinstance(node.slice, ast.Slice):
             lower, lower_subscription = self._eval(node.slice.lower, variables, subscribe)
             upper, upper_subscription = self._eval(node.slice.upper, variables, subscribe)
             step, step_subscription = self._eval(node.slice.step, variables, subscribe)
             return value[lower:upper:step], subscription + lower_subscription + upper_subscription + step_subscription
 
-        raise TypeError(type(node.slice))
+        # Any other index is an expression
+        slice_value, slice_subscript = self._eval(node.slice, variables, subscribe)
+        try:
+            return value[slice_value], subscription + slice_subscript
+        except ValueError:
+            raise TemplateEvalError(subscription + slice_subscript)
 
     def _eval_name(self, node, variables, subscribe):
         if node.id in ("true", "false"):

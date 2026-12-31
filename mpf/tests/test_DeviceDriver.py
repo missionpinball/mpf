@@ -1,4 +1,5 @@
 """Test coils."""
+from mpf.exceptions.driver_limits_error import DriverLimitsError
 from mpf.platforms.interfaces.driver_platform_interface import PulseSettings, HoldSettings
 
 from mpf.tests.MpfTestCase import MpfTestCase
@@ -91,3 +92,42 @@ class TestDeviceDriver(MpfTestCase):
         coil.hw_driver.timed_enable.assert_called_with(
             PulseSettings(power=0.25, duration=60),
             HoldSettings(power=0.5, duration=200))
+
+
+class TestDeviceDriverDefaultHoldPower(MpfTestCase):
+
+    def get_config_file(self):
+        return 'coils_default_hold_power.yaml'
+
+    def get_machine_path(self):
+        return 'tests/machine_files/device/'
+
+    def get_platform(self):
+        return 'smart_virtual'
+
+    def _assert_hold_power(self, coil, power):
+        coil.hw_driver.enable = MagicMock()
+        coil.enable()
+        coil.hw_driver.enable.assert_called_with(PulseSettings(power=1.0, duration=10),
+                                                 HoldSettings(power=power, duration=None))
+
+    def testMachineWideDefault(self):
+        # coil without any hold setting uses mpf:default_hold_power, which is also its limit
+        coil = self.machine.coils["coil_machine_default"]
+        self.assertEqual(0.25, coil.hw_driver.config.default_hold_power)
+        self._assert_hold_power(coil, 0.25)
+        with self.assertRaises(DriverLimitsError):
+            coil.enable(hold_power=0.5)
+
+    def testMaxHoldPowerIsPassedToPlatform(self):
+        coil = self.machine.coils["coil_with_limit"]
+        self.assertEqual(0.5, coil.hw_driver.config.default_hold_power)
+        self.assertEqual(1.0, coil.hw_driver.config.max_hold_power)
+
+    def testTemplate(self):
+        coil = self.machine.coils["coil_template"]
+        self._assert_hold_power(coil, 0.5)
+
+        self.machine.variables.set_machine_var("test_hold_power", 0.75)
+        self.advance_time_and_run(.1)
+        self._assert_hold_power(coil, 0.75)

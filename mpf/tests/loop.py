@@ -315,13 +315,13 @@ class TimeTravelLoop(base_events.BaseEventLoop):
         if advance:
             self._time += advance
 
-    def _add_reader(self, *args, **kwargs):
-        return self.add_reader(*args, **kwargs)
+    def _add_reader(self, fd, callback, *args, context=None):
+        return self.add_reader(fd, callback, *args, context=context)
 
-    def add_reader(self, fd, callback, *args):
+    def add_reader(self, fd, callback, *args, context=None):
         """Add a reader callback."""
         self._check_closed()
-        handle = events.Handle(callback, args, self)
+        handle = events.Handle(callback, args, self, context=context)
         try:
             key = self._selector.get_key(fd)
         except KeyError:
@@ -364,13 +364,13 @@ class TimeTravelLoop(base_events.BaseEventLoop):
             else:
                 return False
 
-    def _add_writer(self, *args, **kwargs):
-        return self.add_writer(*args, **kwargs)
+    def _add_writer(self, fd, callback, *args, context=None):
+        return self.add_writer(fd, callback, *args, context=context)
 
-    def add_writer(self, fd, callback, *args):
-        """Add a writer callback.."""
+    def add_writer(self, fd, callback, *args, context=None):
+        """Add a writer callback."""
         self._check_closed()
-        handle = events.Handle(callback, args, self)
+        handle = events.Handle(callback, args, self, context=context)
         try:
             key = self._selector.get_key(fd)
         except KeyError:
