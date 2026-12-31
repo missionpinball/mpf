@@ -407,3 +407,25 @@ class TestListRandomizer(MpfTestCase):
         self.assertAlmostEqual(3334, results.count('1'), delta=10)
         self.assertAlmostEqual(3333, results.count('2'), delta=10)
         self.assertAlmostEqual(3333, results.count('3'), delta=10)
+
+    def test_machine_root_randomizer(self):
+        self.assertIn('root', self.machine.randomizers)
+        root = self.machine.randomizers['root']
+        self.assertEqual('root', root.name)
+        self.assertIsNotNone(root.seed)
+
+        # Unseeded randomizers with a machine draw their seed from root
+        root.set_seed(999)
+        r1 = Randomizer(name='child1', machine=self.machine)
+        lr1 = ListRandomizer(standard_items(), name='list1', machine=self.machine)
+        r1_draws = [r1.random(1000) for _ in range(5)]
+        lr1_draws = [next(lr1) for _ in range(5)]
+
+        # Resetting root to the same seed reproduces the exact same child seeds and sequences
+        root.set_seed(999)
+        r2 = Randomizer(name='child2', machine=self.machine)
+        lr2 = ListRandomizer(standard_items(), name='list2', machine=self.machine)
+        self.assertEqual(r1.seed, r2.seed)
+        self.assertEqual(lr1.seed, lr2.seed)
+        self.assertEqual(r1_draws, [r2.random(1000) for _ in range(5)])
+        self.assertEqual(lr1_draws, [next(lr2) for _ in range(5)])
