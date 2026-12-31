@@ -414,12 +414,19 @@ class TestListRandomizer(MpfTestCase):
         self.assertEqual('root', root.name)
         self.assertIsNotNone(root.seed)
 
-        # Unseeded randomizers with a machine draw their seed from root
+        # Named randomizers with a machine draw their seed from root and register themselves
         root.set_seed(999)
         r1 = Randomizer(name='child1', machine=self.machine)
         lr1 = ListRandomizer(standard_items(), name='list1', machine=self.machine)
+        self.assertIs(r1, self.machine.randomizers['child1'])
+        self.assertIs(lr1, self.machine.randomizers['list1'])
         r1_draws = [r1.random(1000) for _ in range(5)]
         lr1_draws = [next(lr1) for _ in range(5)]
+
+        # Unnamed randomizers are seeded from root without registering under None
+        unnamed = Randomizer(machine=self.machine)
+        self.assertIsNotNone(unnamed.seed)
+        self.assertNotIn(None, self.machine.randomizers)
 
         # Resetting root to the same seed reproduces the exact same child seeds and sequences
         root.set_seed(999)

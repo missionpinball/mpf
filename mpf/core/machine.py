@@ -461,6 +461,13 @@ class MachineController(LogMixin):
         machine_seed = random.random()  # NOSONAR
         self.randomizers['root'] = Randomizer(machine=self, name='root', seed=machine_seed)
 
+    def register_randomizer(self, randomizer: Randomizer) -> None:
+        """Seed (if unseeded) and register a named randomizer on the machine."""
+        if randomizer.seed is None:
+            randomizer.set_seed(self.randomizers['root'].random(2**32))
+        if randomizer.name:
+            self.randomizers[randomizer.name] = randomizer
+
     def verify_system_info(self):
         """Dump information about the Python installation to the log.
 

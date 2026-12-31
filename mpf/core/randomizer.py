@@ -10,9 +10,9 @@ class Randomizer:
         """Initialize Randomizer."""
         self.name = name
         self.machine = machine
-        if seed is None and machine and hasattr(machine, 'randomizers') and 'root' in machine.randomizers:
-            seed = machine.randomizers['root'].random(10000)
         self.set_seed(seed)
+        if machine:
+            machine.register_randomizer(self)
 
     def set_seed(self, seed):
         """Reset the random generator to the start of the specified seed."""
