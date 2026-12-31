@@ -24,6 +24,7 @@ on:
 jobs:
   tests:
     name: Test Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    timeout-minutes: 15
     concurrency:
       group: ${{ github.workflow }}-tests-${{ github.ref }}-${{ matrix.os }}-${{ matrix.python-version }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
