@@ -636,12 +636,13 @@ class BcpInterface(MpfController):
 
     def _player_added(self, num, player, **kwargs):
         del player
-        del kwargs
-        # Explicit subscribers already receive the full event via bcp_trigger.
         transport = self.machine.bcp.transport
         monitors = set(transport.get_transports_for_handler("_core_events"))
         triggers = transport.get_transports_for_handler("player_added")
-        transport.send_to_clients(monitors.difference(triggers), bcp_command="player_added", player_num=num)
+        # Only skip clients that will receive the full event via bcp_trigger.
+        if triggers and self._should_send_trigger("player_added", kwargs):
+            monitors.difference_update(triggers)
+        transport.send_to_clients(monitors, bcp_command="player_added", player_num=num)
 
     async def process_bcp_message(self, cmd, kwargs, client):
         """Process BCP message.
@@ -784,11 +785,10 @@ class BcpInterface(MpfController):
         del kwargs
         self.machine.bcp.transport.send_to_clients_with_handler('_player_vars', 'player_added', player_num=num)
 
-    def bcp_trigger(self, name, **kwargs):
-        """Send BCP 'trigger' to the connected BCP hosts."""
+    def _should_send_trigger(self, name, kwargs):
         # ignore events which already came from bcp to prevent loops
         if "_from_bcp" in kwargs:
-            return
+            return False
 
         # Since player variables are sent automatically, if we get a trigger
         # for an event that starts with "player_", we need to only send it here
@@ -797,11 +797,16 @@ class BcpInterface(MpfController):
         if name.startswith('player_'):
             try:
                 if self.machine.game.player.is_player_var(name.lstrip('player_')):
-                    return
+                    return False
 
             except AttributeError:
                 pass
+        return True
 
+    def bcp_trigger(self, name, **kwargs):
+        """Send BCP 'trigger' to the connected BCP hosts."""
+        if not self._should_send_trigger(name, kwargs):
+            return
         self.machine.bcp.transport.send_to_clients_with_handler(
             handler=name, bcp_command='trigger', name=name, **kwargs)
 

@@ -325,6 +325,28 @@ class TestBcpInterface(MpfBcpTestCase):
         self.post_event('player_added', player=player, num=player.number)
         self.assertEqual([('player_added', {'player_num': 3})], client.reset_and_return_queue())
 
+    def test_filtered_player_added_trigger(self):
+        """The core monitor still sends its message if the trigger is filtered."""
+        client = self._bcp_external_client
+        client.send('register_trigger', {'event': 'player_added'})
+        client.send('monitor_start', {'category': 'core_events'})
+        self.advance_time_and_run()
+        client.reset_and_return_queue()
+
+        player = Player(self.machine, 1)
+        self.post_event('player_added', player=player, num=player.number, _from_bcp=True)
+        self.assertEqual([('player_added', {'player_num': 2})], client.reset_and_return_queue())
+
+        self.machine.switch_controller.process_switch('s_ball_switch1', 1)
+        self.machine.switch_controller.process_switch('s_ball_switch2', 1)
+        self.advance_time_and_run(10)
+        self.hit_and_release_switch("s_start")
+        self.advance_time_and_run()
+        client.reset_and_return_queue()
+        with mock.patch.object(Player, 'is_player_var', return_value=True):
+            self.post_event('player_added', player=player, num=player.number)
+        self.assertEqual([('player_added', {'player_num': 2})], client.reset_and_return_queue())
+
     def test_player_vars_monitor(self):
         # register monitor
         self._bcp_external_client.send('monitor_start', {'category': 'player_vars'})
