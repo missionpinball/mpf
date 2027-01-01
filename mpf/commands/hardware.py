@@ -18,6 +18,7 @@ class Command(MpfCommandLineParser):
 
     """Performs hardware operations."""
 
+    # pylint: disable-msg=too-many-locals
     def __init__(self, args, path):
         """Parse args."""
         parser = argparse.ArgumentParser(
@@ -60,7 +61,6 @@ class Command(MpfCommandLineParser):
         config_loader = YamlMultifileConfigLoader(machine_path, config_files, True, False,
                                                   extra_spec_files=extra_spec_files,
                                                   extension_dirs=ext_dirs)
-
 
         config = config_loader.load_mpf_config()
 

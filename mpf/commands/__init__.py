@@ -30,6 +30,8 @@ def add_extension_and_spec_args(parser):
                         help="Additional config_spec YAML file(s) to load. Multiple files "
                              "can be used via a comma-separated list (no spaces between)")
 
+
+# pylint: disable-msg=too-many-locals
 def resolve_extensions_and_specs(machine_path, extensions_arg=None, config_spec_arg=None, config_files=None):
     """Resolve extension folders and config_spec files into (config_files, extra_spec_files)."""
     ext_list = (Util.string_to_event_list(extensions_arg)
