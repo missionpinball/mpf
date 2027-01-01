@@ -92,8 +92,16 @@ class SegmentDisplay(SystemWideDevice):
 
         self.size = self.config['size']
         self._default_color = [RGBColor(color) for color in self.config["default_color"][0:self.size]]
-        if len(self._default_color) < self.size:
-            self._default_color += [RGBColor("white")] * (self.size - len(self._default_color))
+
+        if (len(self._default_color)) == 1:
+            self._default_color = self._default_color * self.size
+        elif len(self._default_color) != self.size:
+            self.warning_log("The amount of colors you specified for your text has to be either equal to "
+                             "the amount of digits in your display or equals 1."
+                             " Your display has a size of %s and the "
+                             "amount of colors specified is %s. All display colors"
+                             " will be set to white.", self.size, len(self._default_color))
+            self._default_color = [RGBColor("white")] * self.size
 
         # configure hardware
         try:
@@ -151,6 +159,11 @@ class SegmentDisplay(SystemWideDevice):
 
         This will replace texts with the same key.
         """
+        if not color:
+            color = self._current_state.text.get_colors()
+
+        self._expand_colors(color, len(text))
+
         if self.config['update_method'] == "stack":
             self._text_stack[key] = TextStackEntry(
                 text, color, flashing, flash_mask, transition, transition_out, priority, key)
@@ -230,10 +243,11 @@ class SegmentDisplay(SystemWideDevice):
         """Expand color to a certain length."""
         if not colors:
             colors = self._default_color
-        if len(colors) > length:
-            colors = colors[0:length]
-        elif len(colors) < length:
-            colors = colors + [colors[len(colors) - 1]] * (length - len(colors))
+        else:
+            if (len(colors)) == 1:
+                colors = colors * length
+            elif len(colors) != length:
+                colors = [RGBColor("white")] * length
 
         return colors
 
