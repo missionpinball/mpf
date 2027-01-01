@@ -33,7 +33,6 @@ their spare time, unpaid, for the love of pinball!
  * Alex Lobascio (bosh)
  * Jerome Vivien
  * Mark Kelynack <mark@pennykpinball.com>
- * Facundo Rebequi
 
 MPF was inspired by pyprocgame which was written by:
 
