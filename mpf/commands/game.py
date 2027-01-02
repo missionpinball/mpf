@@ -290,7 +290,6 @@ class Command:
         else:
             config_loader = ProductionConfigLoader(machine_path)
 
-
         try:
             config = config_loader.load_mpf_config()
         except ConfigFileError as e:

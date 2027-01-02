@@ -695,18 +695,24 @@ class MachineController(LogMixin):
             report_crash(e, "init_runtime_error", self.config)
             return False
 
-        if not init.done():
+        init_exception = None
+        if init.done():
+            init_exception = init.exception()
+        elif self._exception:
+            init_exception = self._exception.get("exception")
+            self._exception = None
+        else:
             self._crash_shutdown()
             self.error_log("MPF Initialization was interrupted or aborted before completing.")
             return False
 
-        if init.done() and init.exception():
+        if init_exception:
             self._crash_shutdown()
             try:
-                raise init.exception()
+                raise init_exception
             except:     # noqa
                 self.log.exception("Failed to initialize MPF")
-                report_crash(init.exception(), "init_exception", self.config)
+                report_crash(init_exception, "init_exception", self.config)
             return False
 
         return True
