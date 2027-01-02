@@ -275,6 +275,7 @@ class MachineController(LogMixin):
         if not isinstance(exc, ConfigFileError) or self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
             loop.set_exception_handler(None)
             loop.call_exception_handler(context)
+            context["logged"] = True
 
         # remember exception
         self._exception = context
@@ -699,10 +700,12 @@ class MachineController(LogMixin):
             return False
 
         init_exception = None
+        exception_logged = False
         if init.done():
             init_exception = init.exception()
         elif self._exception:
             init_exception = self._exception.get("exception")
+            exception_logged = self._exception.get("logged", False)
             self._exception = None
         else:
             self._crash_shutdown()
@@ -715,7 +718,7 @@ class MachineController(LogMixin):
                 raise init_exception
 
             except ConfigFileError as e:
-                if self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
+                if not exception_logged and self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
                     self.log.exception("Failed to initialize MPF")
                 else:
                     self.error_log("Error while parsing config: %s", e)
