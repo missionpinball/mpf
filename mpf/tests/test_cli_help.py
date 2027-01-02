@@ -5,7 +5,11 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest.mock import MagicMock, patch
+
+from mpf.commands import CommandLineUtility
 
 # Core built-in subcommands that do not require optional GUI runtimes (like kivy/mpf-mc)
 COMMANDS = (
@@ -94,3 +98,42 @@ class TestCliHelp(unittest.TestCase):
                         f"{cmd}.txt",
                         [(f"mpf {cmd} --help", dash_out), (f"mpf help {cmd}", sub_out)],
                     )
+
+    def test_external_command_subcommands(self) -> None:
+        """External plugin commands receive subcommand args even without a machine folder."""
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # subcommand passed outside any machine folder (e.g. `mpf gmc init --help`)
+            received = []
+            with patch.object(sys, "argv", ["mpf", "gmc", "init", "--help"]), \
+                 patch.object(CommandLineUtility, "get_external_commands",
+                    lambda self: self.external_commands.update({"gmc": lambda *a: received.append(a)})):
+                CommandLineUtility(path=tmpdir).execute()
+
+            self.assertEqual(len(received), 1)
+            self.assertIsNone(received[0][1])
+            self.assertEqual(received[0][2], ["init", "--help"])
+
+            # subcommand passed without -h outside a machine folder (`mpf gmc config --global`)
+            received.clear()
+            with patch.object(sys, "argv", ["mpf", "gmc", "config", "--global"]), \
+                 patch.object(CommandLineUtility, "get_external_commands",
+                    lambda self: self.external_commands.update({"gmc": lambda *a: received.append(a)})):
+                CommandLineUtility(path=tmpdir).execute()
+
+            self.assertEqual(len(received), 1)
+            self.assertIsNone(received[0][1])
+            self.assertEqual(received[0][2], ["config", "--global"])
+
+            # valid machine folder followed by subcommand (`mpf gmc my_machine init`)
+            machine_dir = os.path.join(tmpdir, "my_machine")
+            os.makedirs(os.path.join(machine_dir, "config"))
+            received.clear()
+            with patch.object(sys, "argv", ["mpf", "gmc", "my_machine", "init"]), \
+                 patch.object(CommandLineUtility, "get_external_commands",
+                    lambda self: self.external_commands.update({"gmc": lambda *a: received.append(a)})):
+                CommandLineUtility(path=tmpdir).execute()
+
+            self.assertEqual(len(received), 1)
+            self.assertEqual(received[0][1], machine_dir)
+            self.assertEqual(received[0][2], ["init"])
