@@ -80,7 +80,7 @@ class MpfCommandLineParser:
                              "Either start MPF from within your machine root folder or provide the path after the "
                              "command.".format(wrong_path))
 
-    def parse_args(self):
+    def parse_args(self, is_external=False):
         """Parse command line arguments."""
         parser = argparse.ArgumentParser(description='MPF Command', add_help=False)
 
@@ -114,10 +114,19 @@ class MpfCommandLineParser:
         if args.production:
             remaining_args.append("-P")
 
+        if is_external and args.machine_path and not os.path.isdir(os.path.join(self.path, args.machine_path, CONFIG_FOLDER)):
+            remaining_args.insert(0, args.machine_path)
+            args.machine_path = None
+
         if any(flag in remaining_args for flag in ('-h', '--help', '--version')):
             machine_path = None
         else:
-            machine_path = self.get_machine_path(args.machine_path, args.production)
+            try:
+                machine_path = self.get_machine_path(args.machine_path, args.production)
+            except AssertionError:
+                if not is_external:
+                    raise
+                machine_path = None
 
         return machine_path, remaining_args
 
@@ -176,7 +185,7 @@ class CommandLineUtility(MpfCommandLineParser):
             if self.argv[1] in self.external_commands:
                 command = self.argv.pop(1)
                 self.external_commands[command](self.mpf_path,
-                                                *self.parse_args())
+                                                *self.parse_args(is_external=True))
                 return
             if self.argv[1] in commands:
                 command = self.argv.pop(1)
