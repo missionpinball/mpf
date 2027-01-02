@@ -296,14 +296,14 @@ class Command:
             self.restore_logger()
             logger.error("Error while parsing config: %s", e)
             report_crash(e, "config_parsing", {})
-            self.exit()
+            self.exit(exit_code=1)
 
         try:
             self.machine = MachineController(vars(self.args), config)
             self.machine.add_crash_handler(self.restore_logger)
-            self.machine.run()
+            success = self.machine.run()
             logging.info("MPF run loop ended.")
-            self.exit()
+            self.exit(exit_code=0 if success else 1)
 
         # pylint: disable-msg=broad-except
         except Exception as e:
@@ -329,14 +329,18 @@ class Command:
             logger = logging.getLogger()
             logger.addHandler(logging.StreamHandler())
 
-    def exit(self, exception=None):
+    def exit(self, exception=None, exit_code=None):
         """Handle MPF exit from either a clean shutdown or from a crash.
 
         Cleanly shuts down logging and restores the console window if the Text
         UI option is used.
         """
-        if exception:
+        if isinstance(exception, BaseException):
             logging.exception(exception)
+            if exit_code is None:
+                exit_code = 1
+        elif exception:
+            logging.info(exception)
 
         if self.console_queue_listener:
             self.console_queue_listener.stop()
@@ -350,7 +354,7 @@ class Command:
         if self.args.pause:
             input('Press ENTER to continue...')     # nosec
 
-        sys.exit()
+        sys.exit(exit_code or 0)
 
     def _get_console_formatter(self, color_mode):
         """Return the console logging formatter for the selected color mode."""
