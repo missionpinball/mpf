@@ -7,8 +7,6 @@ import sys
 import time
 import unittest
 
-from mpf.core.config_loader import YamlMultifileConfigLoader
-
 from unittest.mock import *
 
 import asyncio
@@ -20,7 +18,9 @@ from mpf.core.rgb_color import RGBColor
 from mpf.tests.TestDataManager import TestDataManager
 from mpf.tests.loop import TimeTravelLoop, TestClock
 
+from mpf.commands import resolve_extensions_and_specs
 import mpf.core
+from mpf.core.config_loader import YamlMultifileConfigLoader
 import mpf.core.config_validator
 from mpf.core.machine import MachineController
 from mpf.core.utility_functions import Util
@@ -34,8 +34,12 @@ class UnitTestConfigLoader(YamlMultifileConfigLoader):
 
     """Config Loader for Unit Tests."""
 
-    def __init__(self, machine_path, configfile, config_defaults, config_patches, spec_patches):
-        super().__init__(machine_path, configfile, True, True)
+    # pylint: disable-msg=too-many-arguments
+    def __init__(self, machine_path, configfile, config_defaults, config_patches, spec_patches,
+                 extra_spec_files=None, extension_dirs=None):
+        super().__init__(machine_path, configfile, True, True,
+                         extra_spec_files=extra_spec_files, extension_dirs=extension_dirs)
+
         self.config_defaults = config_defaults
         self.config_patches = config_patches
         self.spec_patches = spec_patches
@@ -226,6 +230,14 @@ class MpfTestCase(unittest.TestCase):
 
         """
         return 'tests/machine_files/null/'
+
+    def get_config_spec(self):
+        """Return a list of additional config_spec YAML files to load for the tests in this class."""
+        return []
+
+    def get_extensions(self):
+        """Return a list of extensions to load for the tests in this class."""
+        return []
 
     def get_absolute_machine_path(self):
         """Return absolute machine path."""
@@ -547,9 +559,13 @@ class MpfTestCase(unittest.TestCase):
             # no logging by default
             logging.basicConfig(level=99)
 
-        # load config
-        config_loader = UnitTestConfigLoader(machine_path, [self._get_config_file()], self.machine_config_defaults,
-                                             self.machine_config_patches, self.machine_spec_patches)
+        config_files, extra_spec_files, ext_dirs = resolve_extensions_and_specs(
+            machine_path, self.get_extensions(), self.get_config_spec(), [self._get_config_file()])
+
+        config_loader = UnitTestConfigLoader(machine_path, config_files,
+                                             self.machine_config_defaults, self.machine_config_patches,
+                                             self.machine_spec_patches, extra_spec_files=extra_spec_files,
+                                             extension_dirs=ext_dirs)
 
         config = config_loader.load_mpf_config()
 
