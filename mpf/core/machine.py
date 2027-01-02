@@ -730,17 +730,17 @@ class MachineController(LogMixin):
 
         return True
 
-    def run(self) -> None:
+    def run(self) -> bool:
         """Start the main machine run loop."""
         if not self.initialize_mpf():
-            return
+            return False
 
         self.info_log("Starting the main run loop with active modes: %s",
                       self.mode_controller.active_modes)
         if not self.modes['attract'] in self.mode_controller.active_modes:
             self.warning_log("Attract mode is not active, game will not be playable. "
                              "Please check your attract mode configuration.")
-        self._run_loop()
+        return self._run_loop()
 
     def stop_with_exception(self, exception) -> None:
         """Stop MPF because of an exception.
@@ -885,7 +885,7 @@ class MachineController(LogMixin):
             self.soft_power_down_active = True
             self.stop('Soft shutdown')
 
-    def _run_loop(self) -> None:    # pragma: no cover
+    def _run_loop(self) -> bool:    # pragma: no cover
         # Main machine run loop with when the default platform interface
         # specifies the MPF should control the main timer
 
@@ -893,13 +893,13 @@ class MachineController(LogMixin):
             reason = self.clock.run(self.stop_future)
         except KeyboardInterrupt:
             print("Shutdown because of keyboard interrupts")
-            return
+            return True
         except BaseException as e:   # pylint: disable-msg=broad-except
             # this happens when receiving a signal
             self._crash_shutdown()
             self.log.exception("Loop exited with exception")
             report_crash(e, "run_loop", self.config)
-            return
+            return False
 
         if self._exception:
             self._crash_shutdown()
@@ -911,9 +911,11 @@ class MachineController(LogMixin):
                 self.log.exception("Runtime Exception")
                 report_crash(self._exception['exception'], "exception_during_run", self.config)
             self._exception = None
-        else:
-            self._do_stop()
-            print("Shutdown reason: {}".format(reason))
+            return False
+
+        self._do_stop()
+        print("Shutdown reason: {}".format(reason))
+        return True
 
     def _platform_stop(self) -> None:
         """Stop all platforms."""
