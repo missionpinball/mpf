@@ -2,9 +2,13 @@
 
 import argparse
 import errno
+import importlib.util
 import os
+import shlex
+import shutil
 import signal
 import socket
+import subprocess
 import sys
 import datetime
 import logging
@@ -207,6 +211,17 @@ class Command:
             help="Runs a platform integration test"
         )
 
+        parser.add_argument(
+            "-m",
+            "--monitor",
+            nargs="?",
+            const="",
+            default=None,
+            metavar="MONITOR_ARGS",
+            dest="monitor",
+            help="Launch MPF Monitor alongside MPF, optionally passing quoted args (e.g. --monitor='-c custom -is')."
+        )
+
         self.args = parser.parse_args(args)
         self.args.configfile = Util.string_to_event_list(self.args.configfile)
 
@@ -293,16 +308,20 @@ class Command:
         try:
             config = config_loader.load_mpf_config()
         except ConfigFileError as e:
-            print("Error while parsing config: {}", e)
+            self.restore_logger()
+            logger.error("Error while parsing config: %s", e)
             report_crash(e, "config_parsing", {})
-            self.exit()
+            self.exit(exit_code=1)
+
+        if self.args.monitor is not None:
+            self._start_monitor(machine_path, self.args.monitor)
 
         try:
             self.machine = MachineController(vars(self.args), config)
             self.machine.add_crash_handler(self.restore_logger)
-            self.machine.run()
+            success = self.machine.run()
             logging.info("MPF run loop ended.")
-            self.exit()
+            self.exit(exit_code=0 if success else 1)
 
         # pylint: disable-msg=broad-except
         except Exception as e:
@@ -328,16 +347,19 @@ class Command:
             logger = logging.getLogger()
             logger.addHandler(logging.StreamHandler())
 
-    def exit(self, exception=None):
+    def exit(self, exception=None, exit_code=None):
         """Handle MPF exit from either a clean shutdown or from a crash.
 
         Cleanly shuts down logging and restores the console window if the Text
         UI option is used.
         """
-        if exception:
+        if isinstance(exception, BaseException):
             logging.exception(exception)
+            if exit_code is None:
+                exit_code = 1
+        elif exception:
+            logging.info(exception)
 
-        logging.shutdown()
         if self.console_queue_listener:
             self.console_queue_listener.stop()
             self.console_queue_listener = None
@@ -345,10 +367,39 @@ class Command:
             self.file_queue_listener.stop()
             self.file_queue_listener = None
 
+        logging.shutdown()
+
         if self.args.pause:
             input('Press ENTER to continue...')     # nosec
 
-        sys.exit()
+        sys.exit(exit_code or 0)
+
+    def _start_monitor(self, machine_path, monitor_args=""):
+        """Launch MPF Monitor as a detached child process for the given machine path."""
+        if importlib.util.find_spec("mpfmonitor") is None:
+            raise ModuleNotFoundError(
+                "Unable to launch MPF Monitor because 'mpf-monitor' is not installed in this Python environment."
+            )
+
+        extra_args = shlex.split(monitor_args) if monitor_args else []
+        monitor_bin = shutil.which("mpf-monitor")
+        if monitor_bin:
+            cmd = [monitor_bin, machine_path, *extra_args]
+        else:
+            cmd = [
+                sys.executable, "-c",
+                "from mpfmonitor.commands.monitor import Command; Command.from_cli()",
+                machine_path, *extra_args,
+            ]
+
+        popen_kwargs = {"cwd": machine_path}
+        if sys.platform == "win32":
+            popen_kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
+        else:
+            popen_kwargs["start_new_session"] = True
+
+        # pylint: disable-msg=consider-using-with
+        subprocess.Popen(cmd, **popen_kwargs)
 
     def _get_console_formatter(self, color_mode):
         """Return the console logging formatter for the selected color mode."""
