@@ -22,6 +22,7 @@ from mpf.core.machine_vars import MachineVariables
 from mpf.core.utility_functions import Util
 from mpf.core.config_loader import MpfConfig
 from mpf.core.plugin import MpfPlugin
+from mpf.exceptions.config_file_error import ConfigFileError
 
 
 if TYPE_CHECKING:
@@ -270,8 +271,11 @@ class MachineController(LogMixin):
     def _exception_handler(self, loop, context):    # pragma: no cover
         """Handle asyncio loop exceptions."""
         # call original exception handler
-        loop.set_exception_handler(None)
-        loop.call_exception_handler(context)
+        exc = context.get("exception")
+        if not isinstance(exc, ConfigFileError) or self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
+            loop.set_exception_handler(None)
+            loop.call_exception_handler(context)
+            context["logged"] = True
 
         # remember exception
         self._exception = context
@@ -695,18 +699,33 @@ class MachineController(LogMixin):
             report_crash(e, "init_runtime_error", self.config)
             return False
 
-        if not init.done():
+        init_exception = None
+        exception_logged = False
+        if init.done():
+            init_exception = init.exception()
+        elif self._exception:
+            init_exception = self._exception.get("exception")
+            exception_logged = self._exception.get("logged", False)
+            self._exception = None
+        else:
             self._crash_shutdown()
             self.error_log("MPF Initialization was interrupted or aborted before completing.")
             return False
 
-        if init.done() and init.exception():
+        if init_exception:
             self._crash_shutdown()
             try:
-                raise init.exception()
+                raise init_exception
+
+            except ConfigFileError as e:
+                if not exception_logged and self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
+                    self.log.exception("Failed to initialize MPF")
+                else:
+                    self.error_log("Error while parsing config: %s", e)
+
             except:     # noqa
                 self.log.exception("Failed to initialize MPF")
-                report_crash(init.exception(), "init_exception", self.config)
+                report_crash(init_exception, "init_exception", self.config)
             return False
 
         return True
