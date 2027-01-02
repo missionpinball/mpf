@@ -215,7 +215,7 @@ def report_crash(e: BaseException, location, config):
         report["error_context"] = None
         report["error_logger_name"] = None
 
-    reporting_mode = config.get("mpf", {}).get("report_crashes", "ask")
+    reporting_mode = config.get("mpf", {}).get("report_crashes", "never")
 
     if reporting_mode == "always":
         log.info("Will report crash as \"report_crashes\" mode is \"%s\"", reporting_mode)
