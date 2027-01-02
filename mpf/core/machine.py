@@ -22,6 +22,7 @@ from mpf.core.machine_vars import MachineVariables
 from mpf.core.utility_functions import Util
 from mpf.core.config_loader import MpfConfig
 from mpf.core.plugin import MpfPlugin
+from mpf.exceptions.config_file_error import ConfigFileError
 
 
 if TYPE_CHECKING:
@@ -270,8 +271,10 @@ class MachineController(LogMixin):
     def _exception_handler(self, loop, context):    # pragma: no cover
         """Handle asyncio loop exceptions."""
         # call original exception handler
-        loop.set_exception_handler(None)
-        loop.call_exception_handler(context)
+        exc = context.get("exception")
+        if not isinstance(exc, ConfigFileError) or self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
+            loop.set_exception_handler(None)
+            loop.call_exception_handler(context)
 
         # remember exception
         self._exception = context
@@ -710,6 +713,13 @@ class MachineController(LogMixin):
             self._crash_shutdown()
             try:
                 raise init_exception
+
+            except ConfigFileError as e:
+                if self.options.get("loglevel", logging.INFO) <= logging.DEBUG:
+                    self.log.exception("Failed to initialize MPF")
+                else:
+                    self.error_log("Error while parsing config: %s", e)
+
             except:     # noqa
                 self.log.exception("Failed to initialize MPF")
                 report_crash(init_exception, "init_exception", self.config)
