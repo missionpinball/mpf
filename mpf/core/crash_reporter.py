@@ -249,5 +249,5 @@ def report_crash(e: BaseException, location, config):
             else:
                 print("Invalid input")
     else:
-        log.info("Will not report crash as \"report_crashes\" mode is \"%s\"", reporting_mode)
+        log.debug("Will not report crash as \"report_crashes\" mode is \"%s\"", reporting_mode)
         return
