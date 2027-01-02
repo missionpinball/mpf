@@ -290,10 +290,12 @@ class Command:
         else:
             config_loader = ProductionConfigLoader(machine_path)
 
+
         try:
             config = config_loader.load_mpf_config()
         except ConfigFileError as e:
-            print("Error while parsing config: {}", e)
+            self.restore_logger()
+            logger.error("Error while parsing config: %s", e)
             report_crash(e, "config_parsing", {})
             self.exit()
 
@@ -337,13 +339,14 @@ class Command:
         if exception:
             logging.exception(exception)
 
-        logging.shutdown()
         if self.console_queue_listener:
             self.console_queue_listener.stop()
             self.console_queue_listener = None
         if self.file_queue_listener:
             self.file_queue_listener.stop()
             self.file_queue_listener = None
+
+        logging.shutdown()
 
         if self.args.pause:
             input('Press ENTER to continue...')     # nosec
