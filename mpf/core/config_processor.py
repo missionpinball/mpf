@@ -162,8 +162,7 @@ class ConfigProcessor:
 
                 raise ConfigFileError('Found a "{}:" section in config file {}, '
                                       'but that section name is unknown. Did you mean "{}:" '
-                                      'instead?.'.format(k, filename, suggestion), 3, self.log.name,
-                                      filename)
+                                      'instead?'.format(k, filename, suggestion), 3, self.log.name, filename)
 
     def _load_config_file_and_return_loaded_files(
             self, filename, config_type: str,
